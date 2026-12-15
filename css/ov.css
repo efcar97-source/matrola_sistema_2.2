@@ -1,0 +1,5 @@
+/* Estilos propios del módulo OV (los generales están en tema.css) */
+.col-cifra { text-align: right; }
+.tabla-ancha td.col-cifra { text-align: right; font-variant-numeric: tabular-nums; }
+.tabla-ancha td.col-nowrap { white-space: nowrap; }
+.tabla-ancha td.col-descripcion { min-width: 14rem; }

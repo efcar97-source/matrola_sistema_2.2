@@ -1,0 +1,54 @@
+/* =====================================================================
+   tema.css: identidad visual de la aplicación sobre Bootstrap 5.3
+   Los colores y bordes se cambian aquí, una sola vez para todos los módulos.
+   ===================================================================== */
+:root {
+    --app-azul: #2f86f6;
+    --app-azul-oscuro: #1f6fd8;
+    --app-azul-tabla: #073763;
+    --app-fondo: #f4f6fa;
+
+    --bs-primary: var(--app-azul);
+    --bs-primary-rgb: 47, 134, 246;
+    --bs-link-color: var(--app-azul);
+    --bs-link-color-rgb: 47, 134, 246;
+    --bs-link-hover-color: var(--app-azul-oscuro);
+    --bs-body-bg: var(--app-fondo);
+    --bs-border-radius: .6rem;
+    --bs-body-font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+body { background: var(--app-fondo); }
+
+/* Bootstrap 5.3 fija el color de los botones en cada clase; se redefinen aquí */
+.btn-primary {
+    --bs-btn-bg: var(--app-azul);            --bs-btn-border-color: var(--app-azul);
+    --bs-btn-hover-bg: var(--app-azul-oscuro); --bs-btn-hover-border-color: var(--app-azul-oscuro);
+    --bs-btn-active-bg: #1a62c0;             --bs-btn-active-border-color: #1a62c0;
+    --bs-btn-disabled-bg: var(--app-azul);   --bs-btn-disabled-border-color: var(--app-azul);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--app-azul);         --bs-btn-border-color: var(--app-azul);
+    --bs-btn-hover-bg: var(--app-azul);      --bs-btn-hover-border-color: var(--app-azul);
+    --bs-btn-active-bg: var(--app-azul-oscuro); --bs-btn-active-border-color: var(--app-azul-oscuro);
+}
+.dropdown-item.active, .dropdown-item:active { background-color: var(--app-azul); }
+
+.card { border: 0; }
+.app-nav { position: sticky; top: 0; z-index: 1030; margin-bottom: 1.25rem; }
+
+/* Compatibilidad con el código antiguo que ocultaba con la clase "oculto" */
+.oculto { display: none !important; }
+
+/* Tablas con muchas columnas: encabezado fijo y primera columna fija */
+.tabla-scroll { max-height: 70vh; overflow: auto; }
+.tabla-ancha table { width: max-content; min-width: 100%; margin-bottom: 0; }
+.tabla-ancha th, .tabla-ancha td { font-size: .8rem; vertical-align: middle; max-width: 260px; overflow-wrap: anywhere; }
+.tabla-ancha thead th {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--app-azul-tabla); color: #fff;
+    font-size: .72rem; text-transform: uppercase; white-space: nowrap;
+}
+.tabla-ancha thead th:first-child, .tabla-ancha tbody td:first-child { position: sticky; left: 0; }
+.tabla-ancha thead th:first-child { z-index: 7; }
+.tabla-ancha tbody td:first-child { z-index: 2; background: #f1f5f9; font-weight: 600; }

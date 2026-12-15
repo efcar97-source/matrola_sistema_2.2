@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel pedidos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="css/panelpedidos.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container-fluid py-4 px-3 px-lg-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h3 mb-1">Panel pedidos</h2>
+            <a href="index.html" class="text-decoration-none">
+                <i class="bi bi-arrow-left"></i> Volver al menú
+            </a>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btn-expandir" class="btn btn-outline-secondary">
+                <i class="bi bi-arrows-expand"></i> Expandir todo
+            </button>
+            <button type="button" id="btn-contraer" class="btn btn-outline-secondary">
+                <i class="bi bi-arrows-collapse"></i> Contraer todo
+            </button>
+            <button type="button" id="btn-actualizar" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-clockwise"></i> Actualizar
+            </button>
+        </div>
+    </div>
+
+    <div id="contenedor-tabla" class="card shadow-sm d-none">
+        <div class="card-header bg-white">
+            <div id="pills-estatus" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrar por estatus"></div>
+
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-lg-5">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" id="buscador" class="form-control" autocomplete="off"
+                               placeholder="Buscar por folio, cliente, cedis o artículo...">
+                    </div>
+                </div>
+                <div class="col-6 col-lg-auto">
+                    <select id="filtro-cedis" class="form-select" aria-label="Filtrar por cedis"></select>
+                </div>
+                <div class="col-auto">
+                    <button type="button" id="btn-limpiar" class="btn btn-outline-secondary" title="Quitar búsqueda y filtros">
+                        <i class="bi bi-x-circle"></i> Limpiar
+                    </button>
+                </div>
+                <div class="col text-lg-end text-muted small" id="contador"></div>
+            </div>
+        </div>
+
+        <div class="table-responsive tabla-scroll">
+            <table id="tabla-pedidos" class="table align-middle mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Folio</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Cedis</th>
+                        <th>Estatus</th>
+                        <th>Programación</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <!-- Un <tbody> por pedido: se llena desde js/panelpedidos.js -->
+            </table>
+        </div>
+    </div>
+
+    <div id="mensaje-denegado" class="alert alert-danger d-none" role="alert">
+        <i class="bi bi-shield-lock"></i> No tienes permiso para ver esta información.
+    </div>
+    <div id="mensaje-estado" class="alert alert-secondary" role="status">Cargando...</div>
+</div>
+
+<!-- Aviso breve -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="toast-aviso" class="toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-texto"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        onerror="document.getElementById('mensaje-estado').className='alert alert-danger';document.getElementById('mensaje-estado').textContent='No se pudo cargar Bootstrap. Revisa tu conexión a internet.'"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+        onerror="document.getElementById('mensaje-estado').className='alert alert-danger';document.getElementById('mensaje-estado').textContent='No se pudo cargar la librería de Supabase. Revisa tu conexión a internet.'"></script>
+<script src="js/acciones_especiales.js"
+        onerror="document.getElementById('mensaje-estado').className='alert alert-danger';document.getElementById('mensaje-estado').textContent='No se encontró js/acciones_especiales.js.'"></script>
+<script src="js/panelpedidos.js"
+        onerror="document.getElementById('mensaje-estado').className='alert alert-danger';document.getElementById('mensaje-estado').textContent='No se encontró js/panelpedidos.js.'"></script>
+</body>
+</html>

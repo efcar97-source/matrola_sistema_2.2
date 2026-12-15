@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalle de la Venta</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f9f9f9;}
+        .contenedor { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 900px; margin: auto;}
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #eee; }
+        .dato { margin-bottom: 10px; font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 5px;}
+        .dato strong { display: inline-block; width: 150px; }
+        #error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h2>Detalle del Pedido</h2>
+        <a href="ventas.html">← Volver a Ventas</a>
+        <br><br>
+        <div id="error"></div>
+
+        <div id="cabecera">
+            <div class="dato"><strong>Folio:</strong> <span id="lbl_id_pedido"></span></div>
+            <div class="dato"><strong>Cliente:</strong> <span id="lbl_cliente"></span></div>
+            <div class="dato"><strong>Fecha:</strong> <span id="lbl_fecha"></span></div>
+            <div class="dato"><strong>Cedis:</strong> <span id="lbl_cedis"></span></div>
+        </div>
+
+        <h3>Productos</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Artículo</th>
+                    <th>Cantidad</th>
+                    <th>Precio U.</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo-detalle"></tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" style="text-align: right; font-weight: bold;">Total:</td>
+                    <td id="total-venta" style="font-weight: bold;"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const sb = window.supabase.createClient(
+            'https://dolbhhrowpaksvqmwokk.supabase.co', 
+            'sb_publishable_5-ZXe7byllhYjiq4QNjZsQ_3MJAftKA',
+            { auth: { persistSession: true, autoRefreshToken: true } }
+        );
+
+        function esc(v) {
+            const x = document.createElement('div');
+            x.textContent = v ?? '';
+            return x.innerHTML;
+        }
+
+        async function cargarDetalle() {
+            const params = new URLSearchParams(window.location.search);
+            const uuidVenta = params.get('uuid');
+            const errorDiv = document.getElementById('error');
+
+            if (!uuidVenta) {
+                errorDiv.innerText = "No se especificó un pedido.";
+                return;
+            }
+
+            try {
+                // 1. Cargar Cabecera
+                const { data: venta, error: errVenta } = await sb.from('ventas_complemento').select('*').eq('uuid_ventas', uuidVenta).single();
+                if (errVenta) throw errVenta;
+                
+                if (venta) {
+                    document.getElementById('lbl_id_pedido').innerText = venta.id_pedido;
+                    document.getElementById('lbl_cliente').innerText = venta.nombre || String(venta.cliente || '');
+                    document.getElementById('lbl_fecha').innerText = venta.fecha_y_hora;
+                    document.getElementById('lbl_cedis').innerText = venta.cedis;
+                }
+
+                // 2. Cargar Detalle
+                const { data: detalles, error: errDetalle } = await sb.from('detalle_de_ventas').select('*').eq('uuid_ventas', uuidVenta);
+                if (errDetalle) throw errDetalle;
+
+                const tbody = document.getElementById('cuerpo-detalle');
+                const totalLbl = document.getElementById('total-venta');
+                tbody.innerHTML = "";
+                let total = 0;
+
+                if (detalles) {
+                    detalles.forEach(d => {
+                        const factor = Number(d.factor_presentacion) || 1;
+                        const subtotal = Number(d.total_partida ?? (d.cantidad * factor * d.pu));
+                        total += subtotal;
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${esc(d.id_articulo)} - ${esc(d.descripcion_articulo)}</td>
+                                <td>${esc(d.cantidad)}</td>
+                                <td>$${Number(d.pu).toFixed(2)}</td>
+                                <td>$${subtotal.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    });
+                }
+                totalLbl.innerText = `$${total.toFixed(2)}`;
+
+            } catch (err) {
+                errorDiv.innerText = "Error al cargar los datos: " + err.message;
+            }
+        }
+        setTimeout(cargarDetalle, 300);
+    </script>
+</body>
+</html>

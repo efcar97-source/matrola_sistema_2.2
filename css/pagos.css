@@ -1,0 +1,53 @@
+/* Módulo de pagos: complementa a Bootstrap, no lo reemplaza */
+
+.contenedor-pagos {
+    max-width: 1200px;
+}
+
+/* La tabla de pedidos hace scroll sin alargar la página */
+.tabla-scroll {
+    max-height: 380px;
+    overflow-y: auto;
+}
+.tabla-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+/* Columna donde se escribe cuánto se aplica a cada pedido */
+.col-monto {
+    width: 170px;
+}
+.input-monto {
+    text-align: right;
+    min-width: 110px;
+}
+
+/* Pedido con monto aplicado */
+.fila-aplicada {
+    --bs-table-bg: #e8f5ee;
+    --bs-table-striped-bg: #e8f5ee;
+    --bs-table-hover-bg: #dcefe4;
+}
+
+/* Cantidades alineadas a la derecha con cifras de ancho fijo */
+.cifra {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* El total aplicado cambia de color según el reparto */
+#total-restante.exacto { color: #198754; }
+#total-restante.sobra  { color: #b26a00; }
+#total-restante.excede { color: #dc3545; }
+
+/* Botón guardar: oculta el ícono mientras se guarda */
+#btn-guardar:disabled .icono-guardar {
+    display: none;
+}
+
+@media (max-width: 576px) {
+    .col-monto { width: 130px; }
+}

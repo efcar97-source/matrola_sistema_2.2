@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Módulo de Usuarios</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        /* La tabla hace scroll dentro de su caja y el encabezado se queda fijo */
+        .tabla-scroll { max-height: 70vh; overflow: auto; }
+        .tabla-scroll thead th { position: sticky; top: 0; z-index: 2; }
+
+        /* ANCHOS DE COLUMNA
+           - col-ajustada: se encoge al tamaño de su contenido (ID, estatus, acciones)
+           - col-nombre / col-correo: toman el espacio sobrante y hacen salto de línea si hace falta
+           - col-vistas: las vistas se acomodan en varias líneas en lugar de ensanchar la tabla */
+        #tabla-usuarios th, #tabla-usuarios td { vertical-align: middle; }
+        .col-ajustada { width: 1%; white-space: nowrap; }
+        .col-nombre   { min-width: 160px; }
+        .col-correo   { min-width: 180px; overflow-wrap: anywhere; }
+        .col-vistas   { min-width: 140px; }
+        .vista-chip   { font-weight: 500; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container-fluid py-4 px-3 px-lg-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h3 mb-1">Lista de Usuarios</h2>
+                <a href="index.html" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i> Volver al Menú
+                </a>
+            </div>
+            <button class="btn btn-outline-primary" onclick="cargarUsuarios()">
+                <i class="bi bi-arrow-clockwise"></i> Actualizar tabla
+            </button>
+        </div>
+
+        <div id="contenedor-tabla" class="card shadow-sm d-none">
+            <div class="card-header bg-white">
+                <div class="row g-2 align-items-center">
+
+                    <!-- Buscador de texto libre -->
+                    <div class="col-12 col-lg-4">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="search" id="buscador" class="form-control"
+                                   placeholder="Buscar por ID, nombre, correo, estatus o vistas..." autocomplete="off">
+                        </div>
+                    </div>
+
+                    <!-- ============ FILTROS (listas desplegables) ============ -->
+                    <div class="col-6 col-lg-auto">
+                        <select id="filtro-estatus" class="form-select" aria-label="Filtrar por estatus"></select>
+                    </div>
+                    <div class="col-6 col-lg-auto">
+                        <select id="filtro-vista" class="form-select" aria-label="Filtrar por vista"></select>
+                    </div>
+
+                    <!-- PARA AGREGAR OTRO FILTRO:
+                         1) Quita los comentarios del bloque de abajo y cambia el id.
+                         2) Agrega su configuración en el arreglo FILTROS del script
+                            (hay un ejemplo comentado ahí mismo, busca "AGREGAR MÁS FILTROS").
+                    <div class="col-6 col-lg-auto">
+                        <select id="filtro-ejemplo" class="form-select" aria-label="Filtrar por ejemplo"></select>
+                    </div>
+                    -->
+                    <!-- ============ FIN DE FILTROS ============ -->
+
+                    <div class="col-auto">
+                        <button type="button" id="btn-limpiar" class="btn btn-outline-secondary" title="Quitar búsqueda y filtros">
+                            <i class="bi bi-x-circle"></i> Limpiar
+                        </button>
+                    </div>
+                    <div class="col text-lg-end text-muted small" id="contador-resultados"></div>
+                </div>
+            </div>
+            <div class="table-responsive tabla-scroll">
+                <table id="tabla-usuarios" class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="col-ajustada">ID Usuario</th>
+                            <th class="col-nombre">Nombre</th>
+                            <th class="col-correo">Correo</th>
+                            <th class="col-ajustada">Estatus</th>
+                            <th class="col-vistas">Vistas</th>
+                            <th class="col-vistas">Cedis</th>
+                            <th id="th-acciones" class="col-ajustada d-none text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-tabla"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="mensaje-denegado" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-shield-lock"></i> No tienes permiso para ver esta información.
+        </div>
+
+        <div id="mensaje-error" class="alert alert-secondary d-flex align-items-center gap-2" role="status">
+            <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
+            <span id="mensaje-texto">Cargando...</span>
+        </div>
+
+    </div>
+
+    <!-- MODAL DE EDICIÓN -->
+    <div class="modal fade" id="modal-usuario" tabindex="-1" aria-labelledby="modal-usuario-titulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" id="form-usuario" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-usuario-titulo">Editar usuario</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="edit-id">
+
+                    <div class="mb-3">
+                        <label for="edit-nombre" class="form-label">Nombre</label>
+                        <input type="text" id="edit-nombre" class="form-control" required autocomplete="off">
+                        <div class="invalid-feedback">Escribe el nombre del usuario.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="edit-correo" class="form-label">Correo</label>
+                        <input type="email" id="edit-correo" class="form-control" required autocomplete="off">
+                        <div class="invalid-feedback">Escribe un correo válido, por ejemplo nombre@empresa.com.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="edit-estatus" class="form-label">Estatus</label>
+                        <select id="edit-estatus" class="form-select" required>
+                            <option value="Activo">Activo</option>
+                            <option value="Inactivo">Inactivo</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-1">
+                        <label for="edit-vistas" class="form-label">Vistas</label>
+                        <input type="text" id="edit-vistas" class="form-control" autocomplete="off" placeholder="M1,M4,M12">
+                        <div class="form-text">Separa las vistas con comas, sin espacios.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btn-guardar-usuario" class="btn btn-primary">
+                        <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+                        <span class="texto-btn">Guardar cambios</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- AVISOS -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast-aviso" class="toast align-items-center border-0" role="status" aria-live="polite" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-texto"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const sb = window.supabase.createClient(
+            'https://dolbhhrowpaksvqmwokk.supabase.co',
+            'sb_publishable_5-ZXe7byllhYjiq4QNjZsQ_3MJAftKA',
+            { auth: { persistSession: true, autoRefreshToken: true } }
+        );
+
+        let puedeEscribir = false;
+        let usuariosGlobal = [];
+
+        const msgBox = document.getElementById('mensaje-error');
+        const msgTexto = document.getElementById('mensaje-texto');
+
+        // Escapa texto para no inyectar HTML desde los datos
+        function esc(v) {
+            const d = document.createElement('div');
+            d.textContent = v ?? '';
+            return d.innerHTML;
+        }
+
+        // Quita acentos y mayúsculas para que "jose" encuentre "José"
+        function normalizar(v) {
+            return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        }
+
+        // Convierte "M1,M4,M12" en ['M1','M4','M12']
+        function vistasDe(u) {
+            return String(u.vistas ?? '').split(',').map(v => v.trim()).filter(Boolean);
+        }
+
+        // ================================================================
+        //  FILTROS
+        //  Cada filtro es una lista desplegable (<select>) del HTML más una
+        //  entrada en este arreglo. Las opciones se llenan solas con los datos.
+        //
+        //    id       -> id del <select> en el HTML
+        //    todos    -> texto de la opción que no filtra nada
+        //    valores  -> de dónde salen las opciones (recibe la lista de usuarios)
+        //    coincide -> true si el usuario cumple con la opción elegida
+        // ================================================================
+        const FILTROS = [
+            {
+                id: 'filtro-estatus',
+                todos: 'Todos los estatus',
+                valores: lista => lista.map(u => u.Estatus),
+                coincide: (u, valor) => u.Estatus === valor
+            },
+            {
+                id: 'filtro-vista',
+                todos: 'Todas las vistas',
+                valores: lista => lista.flatMap(u => vistasDe(u)),
+                coincide: (u, valor) => vistasDe(u).includes(valor)
+            }
+
+            // ----- AGREGAR MÁS FILTROS: quita los comentarios, cambia los nombres y agrega una coma
+            //       después del filtro anterior. Recuerda crear también su <select> en el HTML. -----
+            //
+            // ,{
+            //     id: 'filtro-ejemplo',                       // id del <select> en el HTML
+            //     todos: 'Todos los ejemplos',                // opción sin filtro
+            //     valores: lista => lista.map(u => u.Ejemplo), // columna de la tabla "usuarios"
+            //     coincide: (u, valor) => u.Ejemplo === valor
+            // }
+        ];
+
+        // Llena cada <select> con los valores distintos que hay en los datos.
+        // Conserva la opción elegida al actualizar la tabla.
+        function poblarFiltros() {
+            FILTROS.forEach(f => {
+                const select = document.getElementById(f.id);
+                if (!select) return;
+                const actual = select.value;
+
+                const valores = [...new Set(f.valores(usuariosGlobal).filter(Boolean).map(String))]
+                    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+
+                select.replaceChildren(new Option(f.todos, ''));
+                valores.forEach(v => select.appendChild(new Option(v, v)));
+                if (valores.includes(actual)) select.value = actual;
+            });
+        }
+
+        // Se vuelve a pintar la tabla cada vez que cambia un filtro
+        FILTROS.forEach(f => {
+            document.getElementById(f.id)?.addEventListener('change', renderUsuarios);
+        });
+        document.getElementById('buscador').addEventListener('input', renderUsuarios);
+
+        document.getElementById('btn-limpiar').addEventListener('click', () => {
+            document.getElementById('buscador').value = '';
+            FILTROS.forEach(f => {
+                const select = document.getElementById(f.id);
+                if (select) select.value = '';
+            });
+            renderUsuarios();
+        });
+
+        // Muestra un mensaje de estado: tipo = secondary | danger
+        function mostrarMensaje(texto, tipo = 'secondary', cargando = false) {
+            msgBox.className = `alert alert-${tipo} d-flex align-items-center gap-2`;
+            msgBox.querySelector('.spinner-border')?.remove();
+            if (cargando) {
+                const sp = document.createElement('div');
+                sp.className = 'spinner-border spinner-border-sm';
+                sp.setAttribute('aria-hidden', 'true');
+                msgBox.prepend(sp);
+            }
+            msgTexto.textContent = texto;
+        }
+
+        function badgeEstatus(estatus) {
+            if (!estatus) return '<span class="text-muted">N/A</span>';
+            const activo = String(estatus).toLowerCase() === 'activo';
+            return `<span class="badge ${activo ? 'text-bg-success' : 'text-bg-secondary'}">${esc(estatus)}</span>`;
+        }
+
+        // Cada vista se muestra como una etiqueta; si son muchas, bajan de línea
+        function chipsVistas(u) {
+            const vistas = vistasDe(u);
+            if (!vistas.length) return '<span class="text-muted">N/A</span>';
+            return `<div class="d-flex flex-wrap gap-1">${
+                vistas.map(v => `<span class="badge text-bg-light border vista-chip">${esc(v)}</span>`).join('')
+            }</div>`;
+        }
+
+        async function cargarUsuarios() {
+            const contTabla = document.getElementById('contenedor-tabla');
+            const msgDenegado = document.getElementById('mensaje-denegado');
+            const thAcciones = document.getElementById('th-acciones');
+
+            mostrarMensaje('Verificando permisos...', 'secondary', true);
+            contTabla.classList.add('d-none');
+            msgDenegado.classList.add('d-none');
+            thAcciones.classList.add('d-none');
+            puedeEscribir = false;
+
+            const { data: { user }, error: authError } = await sb.auth.getUser();
+            if (authError || !user) {
+                mostrarMensaje('No has iniciado sesión.', 'danger');
+                return;
+            }
+
+            const { data: permiso, error: permisoError } = await sb
+                .from('Config_Lectura')
+                .select('permiso_lectura, permiso_escritura')
+                .eq('id_usuario', user.id)
+                .eq('tabla', 'usuarios')
+                .maybeSingle();
+
+            if (permisoError) {
+                mostrarMensaje('Error al verificar permisos: ' + permisoError.message, 'danger');
+                return;
+            }
+
+            if (!permiso || permiso.permiso_lectura !== 'Todos') {
+                msgBox.classList.add('d-none');
+                msgDenegado.classList.remove('d-none');
+                return;
+            }
+
+            const permisoEsc = permiso.permiso_escritura || '';
+            if (permisoEsc === 'UPDATE' || permisoEsc === 'ADDS_AND_UPDATES' || permisoEsc === 'ALL_CHANGES') {
+                puedeEscribir = true;
+                thAcciones.classList.remove('d-none');
+            }
+
+            mostrarMensaje('Cargando datos...', 'secondary', true);
+            const { data: usuarios, error: dbError } = await sb
+                .from('usuarios')
+                .select('*')
+                .order('Nombre', { ascending: true });
+
+            if (dbError) {
+                mostrarMensaje('Error al cargar tabla: ' + dbError.message, 'danger');
+                return;
+            }
+
+            usuariosGlobal = usuarios;
+            poblarFiltros();
+            renderUsuarios();
+
+            msgBox.classList.add('d-none');
+            contTabla.classList.remove('d-none');
+        }
+
+        function renderUsuarios() {
+            const cuerpoTabla = document.getElementById('cuerpo-tabla');
+            const termino = normalizar(document.getElementById('buscador').value.trim());
+            const colspan = puedeEscribir ? 6 : 5;
+
+            // Un usuario se muestra si cumple la búsqueda Y todos los filtros elegidos
+            const filtrados = usuariosGlobal.filter(u => {
+                const cumpleBusqueda = !termino ||
+                    [u.ID_Usuario, u.Nombre, u.correo, u.Estatus, u.vistas]
+                        .some(campo => normalizar(campo).includes(termino));
+
+                const cumpleFiltros = FILTROS.every(f => {
+                    const valor = document.getElementById(f.id)?.value;
+                    return !valor || f.coincide(u, valor);
+                });
+
+                return cumpleBusqueda && cumpleFiltros;
+            });
+
+            document.getElementById('contador-resultados').textContent =
+                `Mostrando ${filtrados.length} de ${usuariosGlobal.length} usuarios`;
+
+            cuerpoTabla.innerHTML = '';
+
+            if (!filtrados.length) {
+                const msg = usuariosGlobal.length ? 'Ningún usuario coincide con la búsqueda o los filtros.' : 'No hay usuarios registrados.';
+                cuerpoTabla.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted py-4">${msg}</td></tr>`;
+                return;
+            }
+
+            filtrados.forEach(u => {
+                const fila = document.createElement('tr');
+                let celdaAcciones = '';
+                if (puedeEscribir) {
+                    celdaAcciones = `
+                        <td class="col-ajustada text-end">
+                            <button class="btn btn-sm btn-primary btn-editar">
+                                <i class="bi bi-pencil-square"></i> Editar
+                            </button>
+                        </td>`;
+                }
+
+                fila.innerHTML = `
+                    <td class="col-ajustada">${esc(u.ID_Usuario) || 'N/A'}</td>
+                    <td class="col-nombre fw-semibold">${esc(u.Nombre) || 'N/A'}</td>
+                    <td class="col-correo">${esc(u.correo) || 'N/A'}</td>
+                    <td class="col-ajustada">${badgeEstatus(u.Estatus)}</td>
+                    <td class="col-vistas">${chipsVistas(u)}</td>
+                    ${celdaAcciones}
+                `;
+
+                const btn = fila.querySelector('.btn-editar');
+                if (btn) btn.addEventListener('click', () => editarUsuario(u.ID_Usuario));
+
+                cuerpoTabla.appendChild(fila);
+            });
+        }
+
+        // --- EDICIÓN EN MODAL ---
+        const modalUsuario = new bootstrap.Modal(document.getElementById('modal-usuario'));
+        const formUsuario = document.getElementById('form-usuario');
+        const toastEl = document.getElementById('toast-aviso');
+        const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
+
+        // Aviso breve que se quita solo: tipo = success | danger
+        function avisar(texto, tipo = 'success') {
+            toastEl.className = `toast align-items-center border-0 text-bg-${tipo}`;
+            document.getElementById('toast-texto').textContent = texto;
+            toast.show();
+        }
+
+        // El cursor entra directo al primer campo al abrir el modal
+        document.getElementById('modal-usuario').addEventListener('shown.bs.modal', () => {
+            document.getElementById('edit-nombre').focus();
+        });
+
+        // Quita los avisos de error al volver a escribir
+        formUsuario.addEventListener('input', e => e.target.classList.remove('is-invalid'));
+
+        async function editarUsuario(id) {
+            const { data: u, error } = await sb
+                .from('usuarios')
+                .select('Nombre, correo, Estatus, vistas')
+                .eq('ID_Usuario', id)
+                .single();
+
+            if (error) {
+                avisar('Error al buscar usuario: ' + error.message, 'danger');
+                return;
+            }
+
+            formUsuario.reset();
+            formUsuario.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+
+            document.getElementById('modal-usuario-titulo').textContent = `Editar usuario ${id}`;
+            document.getElementById('edit-id').value = id;
+            document.getElementById('edit-nombre').value = u.Nombre || '';
+            document.getElementById('edit-correo').value = u.correo || '';
+            document.getElementById('edit-vistas').value = u.vistas || '';
+
+            // Si el estatus guardado no es Activo/Inactivo, se conserva como opción para no perderlo
+            const selEstatus = document.getElementById('edit-estatus');
+            selEstatus.querySelectorAll('option[data-extra]').forEach(o => o.remove());
+            const actual = u.Estatus || 'Activo';
+            if (![...selEstatus.options].some(o => o.value === actual)) {
+                const extra = document.createElement('option');
+                extra.value = actual;
+                extra.textContent = actual;
+                extra.dataset.extra = '1';
+                selEstatus.appendChild(extra);
+            }
+            selEstatus.value = actual;
+
+            modalUsuario.show();
+        }
+
+        // Enter dentro del formulario guarda los cambios
+        formUsuario.addEventListener('submit', async e => {
+            e.preventDefault();
+
+            const id = document.getElementById('edit-id').value;
+            const nombre = document.getElementById('edit-nombre');
+            const correo = document.getElementById('edit-correo');
+            const estatus = document.getElementById('edit-estatus').value;
+            const vistas = document.getElementById('edit-vistas').value.trim();
+
+            // Validación visible bajo cada campo
+            let valido = true;
+            if (!nombre.value.trim()) { nombre.classList.add('is-invalid'); valido = false; }
+            if (!correo.checkValidity() || !correo.value.trim()) { correo.classList.add('is-invalid'); valido = false; }
+            if (!valido) {
+                formUsuario.querySelector('.is-invalid').focus();
+                return;
+            }
+
+            const btn = document.getElementById('btn-guardar-usuario');
+            const spinner = btn.querySelector('.spinner-border');
+            const textoBtn = btn.querySelector('.texto-btn');
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            textoBtn.textContent = 'Guardando...';
+
+            const { error: updateError } = await sb
+                .from('usuarios')
+                .update({
+                    Nombre: nombre.value.trim(),
+                    correo: correo.value.trim(),
+                    Estatus: estatus,
+                    vistas: vistas
+                })
+                .eq('ID_Usuario', id);
+
+            btn.disabled = false;
+            spinner.classList.add('d-none');
+            textoBtn.textContent = 'Guardar cambios';
+
+            if (updateError) {
+                avisar('Error al guardar: ' + updateError.message, 'danger');
+                return;
+            }
+
+            modalUsuario.hide();
+            avisar('Usuario actualizado.');
+            cargarUsuarios();
+        });
+
+        cargarUsuarios();
+    </script>
+</body>
+</html>

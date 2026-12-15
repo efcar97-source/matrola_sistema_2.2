@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Módulo de Ventas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        .tabla-scroll { max-height: 70vh; overflow: auto; }
+        .tabla-scroll thead th { position: sticky; top: 0; z-index: 2; }
+        #tabla-ventas th, #tabla-ventas td { vertical-align: middle; }
+        .col-ajustada { width: 1%; white-space: nowrap; }
+        .col-cliente  { min-width: 200px; overflow-wrap: anywhere; }
+        .col-cedis    { min-width: 120px; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container-fluid py-4 px-3 px-lg-4">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h3 mb-1">Módulo de Ventas</h2>
+                <a href="index.html" class="text-decoration-none">
+                    <i class="bi bi-arrow-left"></i> Volver al Menú
+                </a>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-outline-primary" onclick="cargarVentas()">
+                    <i class="bi bi-arrow-clockwise"></i> Actualizar tabla
+                </button>
+                <a href="nueva_venta.html" class="btn btn-success">
+                    <i class="bi bi-plus-lg"></i> Crear nuevo pedido
+                </a>
+            </div>
+        </div>
+
+        <div id="contenedor-tabla" class="card shadow-sm d-none">
+            <div class="card-header bg-white">
+                <div id="pills-estatus" class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filtrar por estatus"></div>
+
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-lg-3">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="search" id="buscador" class="form-control"
+                                   placeholder="Buscar por folio, cliente, cedis..." autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-auto">
+                        <div class="input-group">
+                            <span class="input-group-text">Desde</span>
+                            <input type="date" id="filtro-desde" class="form-control" aria-label="Fecha inicial">
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-auto">
+                        <div class="input-group">
+                            <span class="input-group-text">Hasta</span>
+                            <input type="date" id="filtro-hasta" class="form-control" aria-label="Fecha final">
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-auto">
+                        <select id="filtro-cedis" class="form-select" aria-label="Filtrar por cedis"></select>
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" id="btn-limpiar" class="btn btn-outline-secondary" title="Quitar búsqueda y filtros">
+                            <i class="bi bi-x-circle"></i> Limpiar
+                        </button>
+                    </div>
+                    <div class="col text-lg-end text-muted small" id="contador-resultados"></div>
+                </div>
+            </div>
+
+            <div class="table-responsive tabla-scroll">
+                <table id="tabla-ventas" class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="col-ajustada">Folio</th>
+                            <th class="col-ajustada">Fecha</th>
+                            <th class="col-cliente">Cliente</th>
+                            <th class="col-cedis">Cedis</th>
+                            <th class="col-ajustada">Estatus</th>
+                            <th class="col-ajustada">Asesor</th>
+                            <th class="col-ajustada text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-tabla"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="mensaje-denegado" class="alert alert-danger d-none" role="alert">
+            <i class="bi bi-shield-lock"></i> No tienes permiso para ver esta información.
+        </div>
+
+        <div id="mensaje-error" class="alert alert-secondary d-flex align-items-center gap-2" role="status">
+            <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
+            <span id="mensaje-texto">Cargando ventas...</span>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const sb = window.supabase.createClient(
+            'https://dolbhhrowpaksvqmwokk.supabase.co',
+            'sb_publishable_5-ZXe7byllhYjiq4QNjZsQ_3MJAftKA',
+            { auth: { persistSession: true, autoRefreshToken: true } }
+        );
+
+        const CAMPO_ESTATUS = 'estatus';
+        const COLOR_ESTATUS = {
+            'Creando': 'warning',
+            'En Transito': 'info',
+            'Programado': 'success',
+            'Entregado': 'success',
+            'pagado': 'success',
+            'Cancelado': 'danger'
+        };
+
+        let ventasGlobal = [];
+        let estatusSeleccionado = ''; 
+
+        const $ = id => document.getElementById(id);
+        const msgBox = $('mensaje-error');
+        const msgTexto = $('mensaje-texto');
+
+        function esc(v) {
+            const d = document.createElement('div');
+            d.textContent = v ?? '';
+            return d.innerHTML;
+        }
+        function normalizar(v) {
+            return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        }
+        const clienteDe = v => v.nombre || String(v.cliente || '');
+        const estatusDe = v => String(v[CAMPO_ESTATUS] ?? '').trim() || 'Sin estatus';
+
+        const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+        function fechaISO(valor) {
+            if (!valor) return '';
+            const texto = String(valor);
+            if (SOLO_FECHA.test(texto)) return texto;
+            const d = new Date(texto);
+            if (isNaN(d)) return '';
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${d.getFullYear()}-${mm}-${dd}`;
+        }
+        function fechaTexto(valor) {
+            if (!valor) return '';
+            const texto = String(valor);
+            if (SOLO_FECHA.test(texto)) {
+                const [y, m, d] = texto.split('-');
+                return `${d}/${m}/${y}`;
+            }
+            const d = new Date(texto);
+            if (isNaN(d)) return texto;
+            return d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+        }
+
+        const FILTROS = [
+            {
+                id: 'filtro-cedis',
+                todos: 'Todos los cedis',
+                valores: lista => lista.map(v => v.cedis),
+                coincide: (v, valor) => v.cedis === valor
+            }
+        ];
+
+        function poblarFiltros() {
+            FILTROS.forEach(f => {
+                const select = $(f.id);
+                if (!select) return;
+                const actual = select.value;
+                const valores = [...new Set(f.valores(ventasGlobal).filter(Boolean).map(String))]
+                    .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+                select.replaceChildren(new Option(f.todos, ''));
+                valores.forEach(v => select.appendChild(new Option(v, v)));
+                if (valores.includes(actual)) select.value = actual;
+            });
+        }
+
+        FILTROS.forEach(f => $(f.id)?.addEventListener('change', renderVentas));
+        $('buscador').addEventListener('input', renderVentas);
+        $('filtro-desde').addEventListener('change', renderVentas);
+        $('filtro-hasta').addEventListener('change', renderVentas);
+
+        $('btn-limpiar').addEventListener('click', () => {
+            $('buscador').value = '';
+            $('filtro-desde').value = '';
+            $('filtro-hasta').value = '';
+            FILTROS.forEach(f => { if ($(f.id)) $(f.id).value = ''; });
+            estatusSeleccionado = '';
+            renderVentas();
+        });
+
+        function colorEstatus(estatus) {
+            return COLOR_ESTATUS[normalizar(estatus)] || 'secondary';
+        }
+        function badgeEstatus(estatus) {
+            return `<span class="badge text-bg-${colorEstatus(estatus)}">${esc(estatus)}</span>`;
+        }
+
+        $('pills-estatus').addEventListener('click', e => {
+            const btn = e.target.closest('button[data-estatus]');
+            if (!btn) return;
+            estatusSeleccionado = btn.dataset.estatus;
+            renderVentas();
+        });
+
+        function renderPills(base) {
+            const conteo = {};
+            base.forEach(v => { const e = estatusDe(v); conteo[e] = (conteo[e] || 0) + 1; });
+            const nombres = Object.keys(conteo).sort((a, b) => a.localeCompare(b, 'es'));
+            if (estatusSeleccionado && !nombres.includes(estatusSeleccionado)) {
+                nombres.push(estatusSeleccionado);
+                conteo[estatusSeleccionado] = 0;
+            }
+            const contenedor = $('pills-estatus');
+            contenedor.replaceChildren();
+
+            const crear = (valor, etiqueta, cantidad, color) => {
+                const activo = estatusSeleccionado === valor;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.estatus = valor;
+                btn.className = `btn btn-sm rounded-pill ${activo ? 'btn-' + color : 'btn-outline-' + color}`;
+                btn.setAttribute('aria-pressed', activo);
+                btn.textContent = `${etiqueta} `;
+                const n = document.createElement('span');
+                n.className = `badge rounded-pill ${activo ? 'text-bg-light' : 'text-bg-' + color}`;
+                n.textContent = cantidad;
+                btn.appendChild(n);
+                contenedor.appendChild(btn);
+            };
+
+            crear('', 'Todos', base.length, 'dark');
+            nombres.forEach(n => crear(n, n, conteo[n], colorEstatus(n)));
+        }
+
+        function mostrarMensaje(texto, tipo = 'secondary', cargando = false) {
+            msgBox.className = `alert alert-${tipo} d-flex align-items-center gap-2`;
+            msgBox.querySelector('.spinner-border')?.remove();
+            if (cargando) {
+                const sp = document.createElement('div');
+                sp.className = 'spinner-border spinner-border-sm';
+                sp.setAttribute('aria-hidden', 'true');
+                msgBox.prepend(sp);
+            }
+            msgTexto.textContent = texto;
+        }
+
+        // El nombre del asesor viene en la vista ventas_complemento (siempre visible para quien ve el pedido)
+        function asesorDe(v) {
+            if (!v.asesor) return 'Sin asesor';
+            return v.nombre_asesor || (String(v.asesor).slice(0, 8) + '…');
+        }
+
+        async function cargarVentas() {
+            const contTabla = $('contenedor-tabla');
+            const msgDenegado = $('mensaje-denegado');
+
+            contTabla.classList.add('d-none');
+            msgDenegado.classList.add('d-none');
+
+            try {
+                mostrarMensaje('Verificando sesión...', 'secondary', true);
+                const { data: { session }, error: authError } = await sb.auth.getSession();
+
+                if (authError || !session) {
+                    mostrarMensaje('No hay sesión activa. Vuelve al menú e inicia sesión.', 'danger');
+                    return;
+                }
+
+                mostrarMensaje('Verificando permisos...', 'secondary', true);
+                const { data: permiso } = await sb.from('Config_Lectura')
+                    .select('permiso_lectura')
+                    .eq('id_usuario', session.user.id)
+                    .eq('tabla', 'ventas')
+                    .maybeSingle();
+
+                if (!permiso || !['Todos', 'Cargados', 'Cedis', 'Direccionado'].includes(permiso.permiso_lectura)) {
+                    msgBox.classList.add('d-none');
+                    msgDenegado.classList.remove('d-none');
+                    return;
+                }
+
+                mostrarMensaje('Cargando datos...', 'secondary', true);
+                
+                // CONSULTA CON JOIN A CLIENTES
+                const { data: ventas, error: dbError } = await sb
+                    .from('ventas_complemento')
+                    .select('*')
+                    .order('fecha_y_hora', { ascending: false });
+
+                if (dbError) {
+                    mostrarMensaje('Error al cargar: ' + dbError.message, 'danger');
+                    return;
+                }
+
+                ventasGlobal = ventas || [];
+                poblarFiltros();
+                renderVentas();
+
+                msgBox.classList.add('d-none');
+                contTabla.classList.remove('d-none');
+
+            } catch (error) {
+                mostrarMensaje('Error inesperado: ' + error.message, 'danger');
+            }
+        }
+
+        function cumpleFiltros(v) {
+            const termino = normalizar($('buscador').value.trim());
+            if (termino) {
+                const texto = normalizar([v.id_pedido, clienteDe(v), v.cedis, estatusDe(v), asesorDe(v), fechaTexto(v.fecha_y_hora)].join(' '));
+                if (!termino.split(/\s+/).every(palabra => texto.includes(palabra))) return false;
+            }
+
+            const desde = $('filtro-desde').value;
+            const hasta = $('filtro-hasta').value;
+            if (desde || hasta) {
+                const dia = fechaISO(v.fecha_y_hora);
+                if (!dia) return false;
+                if (desde && dia < desde) return false;
+                if (hasta && dia > hasta) return false;
+            }
+
+            return FILTROS.every(f => {
+                const valor = $(f.id)?.value;
+                return !valor || f.coincide(v, valor);
+            });
+        }
+
+        function renderVentas() {
+            const cuerpo = $('cuerpo-tabla');
+
+            const base = ventasGlobal.filter(cumpleFiltros);
+            renderPills(base);
+
+            const filtrados = estatusSeleccionado
+                ? base.filter(v => estatusDe(v) === estatusSeleccionado)
+                : base;
+
+            $('contador-resultados').textContent =
+                `Mostrando ${filtrados.length} de ${ventasGlobal.length} pedidos`;
+
+            if (!filtrados.length) {
+                const msg = ventasGlobal.length ? 'Ningún pedido coincide con la búsqueda o los filtros.' : 'No hay ventas registradas.';
+                cuerpo.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">${msg}</td></tr>`;
+                return;
+            }
+
+            cuerpo.innerHTML = filtrados.map(v => {
+                const uuid = v.uuid_ventas ? encodeURIComponent(v.uuid_ventas) : '';
+                return `
+                    <tr>
+                        <td class="col-ajustada fw-semibold">${esc(v.id_pedido || 'S/N')}</td>
+                        <td class="col-ajustada">${esc(fechaTexto(v.fecha_y_hora))}</td>
+                        <td class="col-cliente">${esc(clienteDe(v))}</td>
+                        <td class="col-cedis">${esc(v.cedis || '')}</td>
+                        <td class="col-ajustada">${badgeEstatus(estatusDe(v))}</td>
+                        <td class="col-cedis">${esc(asesorDe(v))}</td>
+                        <td class="col-ajustada text-end">
+                            <a class="btn btn-sm btn-info text-white" href="detalle_venta.html?uuid=${uuid}">
+                                <i class="bi bi-eye"></i> Ver detalle
+                            </a>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
+        setTimeout(cargarVentas, 300);
+    </script>
+</body>
+</html>

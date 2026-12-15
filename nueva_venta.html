@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Crear Nuevo Pedido</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="container py-4" style="max-width: 1200px;">
+
+        <div class="mb-3">
+            <h2 class="h3 mb-1">Crear Nuevo Pedido</h2>
+            <a href="ventas.html" class="text-decoration-none">
+                <i class="bi bi-arrow-left"></i> Volver a Ventas
+            </a>
+        </div>
+
+        <div id="mensaje-error" class="alert alert-danger d-none" role="alert"></div>
+
+        <!-- CABECERA -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">Datos del pedido</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="id_pedido" class="form-label">Folio / ID Pedido</label>
+                        <input type="text" id="id_pedido" class="form-control" placeholder="Se generará automáticamente" readonly disabled>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="fecha_y_hora" class="form-label">Fecha y hora</label>
+                        <input type="datetime-local" id="fecha_y_hora" class="form-control">
+                    </div>
+                    
+                    <!-- MODALIDAD: define qué clientes se pueden elegir -->
+                    <div class="col-md-6">
+                        <label for="modalidad" class="form-label">Modalidad</label>
+                        <select id="modalidad" class="form-select" onchange="modalidadCambio()">
+                            <option value="">Selecciona la modalidad...</option>
+                            <option value="CEDIS">CEDIS</option>
+                            <option value="Direccionado">Direccionado</option>
+                        </select>
+                        <div class="form-text">Solo verás los clientes de esta modalidad.</div>
+                    </div>
+
+                    <!-- BUSCADOR DE CLIENTES -->
+                    <div class="col-md-6">
+                        <label for="input_buscar_cliente" class="form-label">Cliente</label>
+                        <input list="lista-clientes" id="input_buscar_cliente" class="form-control" 
+                               placeholder="Primero elige la modalidad..." autocomplete="off" disabled onchange="clienteSeleccionado()">
+                        <datalist id="lista-clientes"></datalist>
+                        <input type="hidden" id="cliente_numero">
+                        <div class="form-text" id="cliente-ayuda">Busca por nombre, el sistema asignará el número.</div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="forma_de_pago" class="form-label">Forma de pago</label>
+                        <select id="forma_de_pago" class="form-select">
+                            <option value="Contado">Contado</option>
+                            <option value="Credito">Crédito</option>
+                        </select>
+                    </div>
+
+                    <!-- Campos automáticos -->
+                    <div class="col-md-4">
+                        <label for="cedis" class="form-label">Cedis</label>
+                        <input type="text" id="cedis" class="form-control" placeholder="Cargando..." readonly>
+                    </div>
+                    <div class="col-md-4 col-6">
+                        <label for="mes" class="form-label">Mes</label>
+                        <input type="text" id="mes" class="form-control" readonly>
+                    </div>
+                    <div class="col-md-4 col-6">
+                        <label for="ano" class="form-label">Año</label>
+                        <input type="text" id="ano" class="form-control" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DETALLE / PRODUCTOS -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">Agregar producto</div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-4 col-md-6">
+                        <label for="input_buscar_articulo" class="form-label">Artículo</label>
+                        <input list="lista-articulos" id="input_buscar_articulo" class="form-control"
+                               placeholder="Escribe para buscar..." autocomplete="off" onchange="articuloSeleccionado()">
+                        <datalist id="lista-articulos"></datalist>
+                        <div class="form-text" id="articulo-ayuda"></div>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <label for="select_presentacion" class="form-label">Presentación</label>
+                        <select id="select_presentacion" class="form-select" onchange="calcularPartida()">
+                            <option value="">Selecciona...</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <label for="input_cantidad" class="form-label">Cantidad</label>
+                        <input type="number" id="input_cantidad" class="form-control" value="1" step="0.01" oninput="calcularPartida()">
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <label for="input_factor" class="form-label">Factor</label>
+                        <input type="text" id="input_factor" class="form-control" readonly disabled>
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <label for="input_precio" class="form-label">Precio U.</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="text" id="input_precio" class="form-control" readonly disabled>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <label for="input_total_partida" class="form-label">Total</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="text" id="input_total_partida" class="form-control fw-bold" readonly disabled>
+                        </div>
+                    </div>
+                    <div class="col-lg-3 col-md-4">
+                        <button type="button" class="btn btn-primary w-100" onclick="agregarProducto()">
+                            <i class="bi bi-plus-lg"></i> Agregar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table id="tabla-detalle" class="table table-striped align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Artículo</th>
+                            <th>Presentación</th>
+                            <th class="text-end">Cantidad</th>
+                            <th class="text-end">Factor</th>
+                            <th class="text-end">Precio U.</th>
+                            <th class="text-end">Total partida</th>
+                            <th class="text-center">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-detalle"></tbody>
+                    <tfoot class="table-group-divider">
+                        <tr>
+                            <td colspan="5" class="text-end fw-bold">Total pedido:</td>
+                            <td id="total-venta" class="text-end fw-bold fs-5">$0.00</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end mt-4">
+            <!-- BOTÓN BLOQUEADO POR DEFECTO -->
+            <button type="button" id="btn-guardar" class="btn btn-success btn-lg" onclick="guardarVenta()" disabled>
+                <i class="bi bi-check-circle"></i> Guardar pedido completo
+            </button>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const sb = window.supabase.createClient(
+            'https://dolbhhrowpaksvqmwokk.supabase.co',
+            'sb_publishable_5-ZXe7byllhYjiq4QNjZsQ_3MJAftKA',
+            { auth: { persistSession: true, autoRefreshToken: true } }
+        );
+
+        let listaProductos = [];
+        let articulosGlobal = [];
+        let clientesGlobal = [];
+        let precioActual = 0;
+        let factorActual = 1;
+        let presentacionActual = "";
+        let idPresentacionActual = "";
+
+        function esc(v) {
+            const d = document.createElement('div');
+            d.textContent = v ?? '';
+            return d.innerHTML;
+        }
+        function separarArticulo(texto) {
+            const i = texto.indexOf(' - ');
+            if (i === -1) return { id: texto.trim(), descripcion: '' };
+            return { id: texto.slice(0, i).trim(), descripcion: texto.slice(i + 3).trim() };
+        }
+        function mostrarError(texto) {
+            const msgError = document.getElementById('mensaje-error');
+            msgError.classList.remove('d-none');
+            msgError.innerText = texto;
+        }
+
+        // --- 1. CARGAR CLIENTES ---
+        async function cargarClientes() {
+            const { data: todos, error } = await sb.from('clientes').select('num_cliente, nombre, quien_ingresa, modalidad').order('nombre');
+            if (!error) {
+                // Alcance de escritura del usuario sobre ventas: "Todos" vende a cualquier cliente;
+                // en cualquier otro caso (o si no se puede consultar) solo a los suyos.
+                const { data: { user } } = await sb.auth.getUser();
+                let alcance = 'Cargados';
+                let misIds = [];
+                if (user) {
+                    const [{ data: cfg }, { data: yo }] = await Promise.all([
+                        sb.from('Config_Lectura').select('alcance_escritura')
+                            .eq('id_usuario', user.id).eq('tabla', 'ventas').maybeSingle(),
+                        sb.from('usuarios').select('ID_Usuario').eq('auth_user_id', user.id)
+                    ]);
+                    if (cfg && cfg.alcance_escritura) alcance = cfg.alcance_escritura;
+                    misIds = (yo || []).map(u => String(u.ID_Usuario || '').trim().toLowerCase());
+                }
+                const data = alcance === 'Todos'
+                    ? todos
+                    : todos.filter(c => misIds.includes(String(c.quien_ingresa || '').trim().toLowerCase()));
+
+                clientesGlobal = data;
+                poblarClientes();
+            }
+        }
+
+        // --- MODALIDAD: filtra los clientes que se pueden elegir ---
+        let modalidadActual = '';
+        const norm = x => String(x ?? '').trim().toLowerCase();
+
+        function clientesDeModalidad() {
+            const mod = norm(document.getElementById('modalidad').value);
+            return mod ? clientesGlobal.filter(c => norm(c.modalidad) === mod) : [];
+        }
+
+        function poblarClientes() {
+            const input = document.getElementById('input_buscar_cliente');
+            const datalist = document.getElementById('lista-clientes');
+            const ayuda = document.getElementById('cliente-ayuda');
+            const mod = document.getElementById('modalidad').value;
+            datalist.innerHTML = '';
+
+            if (clientesGlobal.length === 0) {
+                input.disabled = true;
+                ayuda.innerText = "⚠️ No tienes clientes asignados para vender.";
+                ayuda.className = "form-text text-danger fw-bold";
+                return;
+            }
+            if (!mod) {
+                input.disabled = true;
+                input.placeholder = "Primero elige la modalidad...";
+                ayuda.innerText = "Elige la modalidad para ver tus clientes.";
+                ayuda.className = "form-text";
+                return;
+            }
+            const lista = clientesDeModalidad();
+            input.disabled = lista.length === 0;
+            input.placeholder = "Escribe el nombre del cliente...";
+            lista.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = `${c.nombre} (${c.num_cliente})`;
+                datalist.appendChild(opt);
+            });
+            if (lista.length === 0) {
+                ayuda.innerText = `⚠️ No tienes clientes de modalidad ${mod}.`;
+                ayuda.className = "form-text text-danger fw-bold";
+            } else {
+                ayuda.innerText = `${lista.length} cliente(s) de modalidad ${mod}. Busca por nombre.`;
+                ayuda.className = "form-text";
+            }
+        }
+
+        function modalidadCambio() {
+            const select = document.getElementById('modalidad');
+            const hayCliente = document.getElementById('cliente_numero').value;
+            if ((listaProductos.length > 0 || hayCliente) && modalidadActual &&
+                !confirm("Cambiar la modalidad vacía el cliente y la lista de productos. ¿Continuar?")) {
+                select.value = modalidadActual;
+                return;
+            }
+            modalidadActual = select.value;
+            listaProductos.length = 0;
+            actualizarTablaDetalle();
+            document.getElementById('input_buscar_cliente').value = '';
+            document.getElementById('cliente_numero').value = '';
+            document.getElementById('btn-guardar').disabled = true;
+            document.getElementById('input_buscar_articulo').value = '';
+            poblarArticulos();
+            poblarClientes();
+        }
+
+        function clienteSeleccionado() {
+            const inputVal = document.getElementById('input_buscar_cliente').value;
+            const btnGuardar = document.getElementById('btn-guardar');
+            
+            if (!inputVal) {
+                btnGuardar.disabled = true;
+                return;
+            }
+
+            const match = inputVal.match(/\((\d+)\)$/);
+            
+            if (match && match[1] && clientesDeModalidad().some(c => String(c.num_cliente) === match[1])) {
+                const num_cliente = match[1];
+                const clienteAnterior = document.getElementById('cliente_numero').value;
+                if (clienteAnterior && clienteAnterior !== num_cliente && listaProductos.length > 0) {
+                    // Los precios cambian por cliente: se vacía la lista para no mezclar precios
+                    listaProductos.length = 0;
+                    actualizarTablaDetalle();
+                    alert("Cambiaste de cliente: se vació la lista de productos porque los precios dependen del cliente.");
+                }
+                document.getElementById('cliente_numero').value = num_cliente;
+                document.getElementById('cliente-ayuda').innerText = `✅ Cliente seleccionado (Núm: ${num_cliente})`;
+                document.getElementById('cliente-ayuda').className = "form-text text-success fw-bold";
+                
+                btnGuardar.disabled = false; // Habilitar guardado
+            } else {
+                document.getElementById('cliente_numero').value = "";
+                document.getElementById('cliente-ayuda').innerText = "⚠️ Selecciona un cliente de la lista desplegable.";
+                document.getElementById('cliente-ayuda').className = "form-text text-danger fw-bold";
+                
+                btnGuardar.disabled = true; // Bloquear guardado
+            }
+        }
+
+        // --- 2. CARGAR ARTÍCULOS Y CAMPOS AUTOMÁTICOS ---
+        async function cargarArticulos() {
+            const { data, error } = await sb.from('articulos').select('id_articulo, descripcion, marca').order('descripcion');
+            if (!error) {
+                articulosGlobal = data;
+                poblarArticulos();
+
+                const ahora = new Date();
+                ahora.setMinutes(ahora.getMinutes() - ahora.getTimezoneOffset());
+                document.getElementById('fecha_y_hora').value = ahora.toISOString().slice(0, 16);
+            }
+        }
+
+        // --- REGLA: en pedidos Direccionado solo se venden artículos de esta marca ---
+        const MARCA_DIRECCIONADO = 'CRUZ AZUL';
+
+        function esDireccionado() {
+            return norm(document.getElementById('modalidad').value) === 'direccionado';
+        }
+        function articulosPermitidos() {
+            return esDireccionado()
+                ? articulosGlobal.filter(a => norm(a.marca) === norm(MARCA_DIRECCIONADO))
+                : articulosGlobal;
+        }
+        function poblarArticulos() {
+            const datalist = document.getElementById('lista-articulos');
+            const ayuda = document.getElementById('articulo-ayuda');
+            datalist.innerHTML = '';
+            articulosPermitidos().forEach(a => {
+                const opt = document.createElement('option');
+                opt.value = `${a.id_articulo} - ${a.descripcion}`;
+                datalist.appendChild(opt);
+            });
+            ayuda.innerText = esDireccionado()
+                ? `Pedido Direccionado: solo artículos de la marca ${MARCA_DIRECCIONADO}.` : '';
+        }
+        // Devuelve el artículo si se puede vender en este pedido; si no, avisa y devuelve null
+        function articuloValido(id_articulo) {
+            const art = articulosGlobal.find(a => a.id_articulo === id_articulo);
+            if (art && articulosPermitidos().includes(art)) return art;
+            alert(esDireccionado() && art
+                ? `En pedidos Direccionado solo se permiten artículos de la marca ${MARCA_DIRECCIONADO}.`
+                : "Selecciona un artículo de la lista.");
+            return null;
+        }
+
+        function mesYAnoActual() {
+            const hoy = new Date();
+            return {
+                mes: String(hoy.getMonth() + 1).padStart(2, '0'),
+                ano: String(hoy.getFullYear())
+            };
+        }
+
+        async function cargarCamposAutomaticos() {
+            const { mes, ano } = mesYAnoActual();
+            document.getElementById('mes').value = mes;
+            document.getElementById('ano').value = ano;
+
+            const { data: { user } } = await sb.auth.getUser();
+            if (!user) {
+                document.getElementById('cedis').placeholder = "Sin sesión";
+                return;
+            }
+
+            const { data: filas } = await sb.from('usuarios')
+                .select('Cedis')
+                .eq('auth_user_id', user.id)
+                .eq('Estatus', 'Activo');
+
+            if (filas && filas.length > 0) {
+                const cedisPosibles = [...new Set(filas.map(f => f.Cedis).filter(Boolean))];
+                if (cedisPosibles.length === 1) {
+                    document.getElementById('cedis').value = cedisPosibles[0];
+                } else {
+                    document.getElementById('cedis').placeholder = "Se asigna al guardar";
+                }
+            }
+        }
+
+        // --- 3. LÓGICA DE ARTÍCULOS ---
+        async function articuloSeleccionado() {
+            const inputVal = document.getElementById('input_buscar_articulo').value;
+            if (!inputVal) return;
+
+            // El precio depende del cliente: primero hay que elegirlo
+            if (!document.getElementById('cliente_numero').value) {
+                alert("Primero selecciona el cliente: el precio depende de él.");
+                document.getElementById('input_buscar_articulo').value = '';
+                return;
+            }
+
+            const id_articulo = separarArticulo(inputVal).id;
+            if (!articuloValido(id_articulo)) {
+                document.getElementById('input_buscar_articulo').value = '';
+                return;
+            }
+            const selectPres = document.getElementById('select_presentacion');
+
+            selectPres.innerHTML = '<option value="">Cargando...</option>';
+            document.getElementById('input_factor').value = "";
+            document.getElementById('input_precio').value = "";
+            document.getElementById('input_total_partida').value = "";
+            idPresentacionActual = "";
+            precioActual = 0;
+
+            const { data: presentaciones } = await sb.from('presentaciones')
+                .select('id_pres, presentacion, factor')
+                .eq('id_articulo', id_articulo);
+
+            selectPres.innerHTML = '<option value="">Selecciona...</option>';
+            if (presentaciones && presentaciones.length > 0) {
+                presentaciones.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.factor;
+                    opt.dataset.id = p.id_pres;
+                    opt.dataset.nombre = p.presentacion;
+                    opt.textContent = p.presentacion;
+                    selectPres.appendChild(opt);
+                });
+            } else {
+                const opt = document.createElement('option');
+                opt.value = "1";
+                opt.dataset.id = "SIN_ID";
+                opt.dataset.nombre = "Unidad";
+                opt.textContent = "Unidad (Factor 1)";
+                selectPres.appendChild(opt);
+            }
+
+            // Precio vigente: el del cliente si existe; si no, el precio Base
+            const { data: filasPrecio, error: errPrecio } = await sb.rpc('precio_para', {
+                p_articulo: id_articulo,
+                p_cliente: document.getElementById('cliente_numero').value
+            });
+            if (errPrecio) alert("No se pudo consultar el precio: " + errPrecio.message);
+            const precioDB = filasPrecio && filasPrecio[0];
+
+            if (precioDB && precioDB.precio_unitario != null) {
+                precioActual = parseFloat(precioDB.precio_unitario);
+                document.getElementById('input_precio').value = precioActual.toFixed(2);
+                document.getElementById('input_precio').title =
+                    precioDB.origen === 'Cliente' ? 'Precio especial del cliente' : 'Precio base';
+            } else {
+                precioActual = 0;
+                document.getElementById('input_precio').value = "0.00";
+                alert("Atención: Este artículo NO tiene un precio vigente (ni del cliente ni base).");
+            }
+        }
+
+        function calcularPartida() {
+            const selectPres = document.getElementById('select_presentacion');
+            const opcion = selectPres.options[selectPres.selectedIndex];
+
+            factorActual = parseFloat(selectPres.value) || 1;
+            presentacionActual = opcion.getAttribute('data-nombre') || "Unidad";
+            idPresentacionActual = opcion.getAttribute('data-id') || "";
+
+            document.getElementById('input_factor').value = factorActual;
+
+            const cantidad = parseFloat(document.getElementById('input_cantidad').value) || 0;
+            const total = cantidad * factorActual * precioActual;
+            document.getElementById('input_total_partida').value = total.toFixed(2);
+        }
+
+        function agregarProducto() {
+            const inputVal = document.getElementById('input_buscar_articulo').value;
+            const cantidad = parseFloat(document.getElementById('input_cantidad').value);
+            const totalPartida = parseFloat(document.getElementById('input_total_partida').value);
+
+            if (!inputVal || cantidad <= 0 || isNaN(totalPartida) || !idPresentacionActual) {
+                alert("Verifica que hayas seleccionado un artículo, una presentación y una cantidad válida.");
+                return;
+            }
+
+            const { id: id_articulo, descripcion } = separarArticulo(inputVal);
+            if (!articuloValido(id_articulo)) return;
+
+            listaProductos.push({
+                id_articulo: id_articulo,
+                descripcion_articulo: descripcion,
+                id_presentacion: idPresentacionActual,
+                nombre_presentacion: presentacionActual,
+                factor_presentacion: factorActual,
+                cantidad: cantidad,
+                pu: precioActual,
+                total_partida: totalPartida
+            });
+
+            document.getElementById('input_buscar_articulo').value = '';
+            document.getElementById('select_presentacion').innerHTML = '<option value="">Selecciona...</option>';
+            document.getElementById('input_cantidad').value = '1';
+            document.getElementById('input_factor').value = '';
+            document.getElementById('input_precio').value = '';
+            document.getElementById('input_total_partida').value = '';
+            idPresentacionActual = "";
+
+            actualizarTablaDetalle();
+        }
+
+        function actualizarTablaDetalle() {
+            const tbody = document.getElementById('cuerpo-detalle');
+            const tfootTotal = document.getElementById('total-venta');
+            tbody.innerHTML = "";
+            let totalVenta = 0;
+
+            if (listaProductos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Aún no has agregado productos.</td></tr>`;
+            }
+
+            listaProductos.forEach((p, index) => {
+                totalVenta += p.total_partida;
+                const fila = document.createElement('tr');
+                fila.innerHTML = `
+                    <td>${esc(p.id_articulo)} - ${esc(p.descripcion_articulo)}</td>
+                    <td>${esc(p.nombre_presentacion)}</td>
+                    <td class="text-end">${esc(p.cantidad)}</td>
+                    <td class="text-end">${esc(p.factor_presentacion)}</td>
+                    <td class="text-end">$${p.pu.toFixed(2)}</td>
+                    <td class="text-end">$${p.total_partida.toFixed(2)}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-quitar" title="Quitar">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                `;
+                fila.querySelector('.btn-quitar').addEventListener('click', () => quitarProducto(index));
+                tbody.appendChild(fila);
+            });
+            tfootTotal.innerText = `$${totalVenta.toFixed(2)}`;
+        }
+
+        function quitarProducto(index) {
+            listaProductos.splice(index, 1);
+            actualizarTablaDetalle();
+        }
+
+        // --- 4. GUARDAR VENTA ---
+        async function guardarVenta() {
+            const fecha_y_hora = document.getElementById('fecha_y_hora').value;
+            const cliente_numero = document.getElementById('cliente_numero').value;
+            const forma_de_pago = document.getElementById('forma_de_pago').value;
+            const msgError = document.getElementById('mensaje-error');
+            const btn = document.getElementById('btn-guardar');
+
+            const modalidad = document.getElementById('modalidad').value;
+            if (!modalidad) {
+                alert("Selecciona la modalidad del pedido.");
+                return;
+            }
+            if (!cliente_numero || listaProductos.length === 0) {
+                alert("El cliente y al menos un producto son obligatorios.");
+                return;
+            }
+
+            btn.disabled = true;
+
+            try {
+                msgError.classList.add('d-none');
+
+                const { data: ventaData, error: errorVenta } = await sb.from('ventas').insert([{
+                    fecha_y_hora: fecha_y_hora,
+                    cliente: cliente_numero,
+                    forma_de_pago: forma_de_pago,
+                    modalidad: modalidad
+                }]).select().single();
+
+                if (errorVenta) throw errorVenta;
+
+                const detallesAInsertar = listaProductos.map(p => ({
+                    uuid_ventas: ventaData.uuid_ventas,
+                    id_pedido: ventaData.id_pedido,
+                    id_articulo: p.id_articulo,
+                    descripcion_articulo: p.descripcion_articulo,
+                    // "SIN_ID" es solo un marcador del formulario: la columna es numérica, así que se guarda vacío
+                    id_presentacion: /^\d+$/.test(String(p.id_presentacion)) ? Number(p.id_presentacion) : null,
+                    cantidad: p.cantidad,
+                    factor_presentacion: p.factor_presentacion,
+                    pu: p.pu,
+                    total_partida: p.total_partida
+                }));
+
+                const { error: errorDetalle } = await sb.from('detalle_de_ventas').insert(detallesAInsertar);
+                if (errorDetalle) throw errorDetalle;
+
+                alert(`¡Pedido guardado con éxito!`);
+                window.location.href = "ventas.html";
+
+            } catch (error) {
+                msgError.classList.remove('d-none');
+                msgError.innerText = "Error al guardar: " + error.message;
+                btn.disabled = false;
+            }
+        }
+
+        actualizarTablaDetalle();
+        setTimeout(() => {
+            cargarArticulos();
+            cargarClientes();
+            cargarCamposAutomaticos();
+        }, 300);
+    </script>
+</body>
+</html>

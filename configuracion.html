@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo de Permisos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { background: #f4f6fa; }
+        th, td { vertical-align: middle; }
+        .col-ajustada { width: 1%; white-space: nowrap; }
+        .tabla-scroll { max-height: 70vh; overflow: auto; }
+        .tabla-scroll thead th { position: sticky; top: 0; z-index: 2; }
+    </style>
+</head>
+<body>
+<div class="container-fluid py-4 px-3 px-lg-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h3 mb-1"><i class="bi bi-shield-lock"></i> Configuración de permisos</h2>
+            <a href="index.html" class="text-decoration-none"><i class="bi bi-arrow-left"></i> Volver al menú</a>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-success d-none" id="btn-nuevo" type="button">
+                <i class="bi bi-plus-circle"></i> Agregar permiso
+            </button>
+            <button class="btn btn-outline-primary" id="btn-actualizar" type="button">
+                <i class="bi bi-arrow-clockwise"></i> Actualizar
+            </button>
+        </div>
+    </div>
+
+    <div id="contenedor-tabla" class="card shadow-sm d-none">
+        <div class="card-header bg-white">
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" id="buscador" class="form-control" autocomplete="off"
+                               placeholder="Buscar por usuario, tabla o permiso...">
+                    </div>
+                </div>
+                <div class="col text-md-end text-muted small" id="contador"></div>
+            </div>
+        </div>
+        <div class="table-responsive tabla-scroll">
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Tabla</th>
+                        <th class="col-ajustada">Lectura</th>
+                        <th class="col-ajustada">Escritura</th>
+                        <th class="col-ajustada">Alcance de escritura</th>
+                        <th>Observaciones</th>
+                        <th id="th-acciones" class="col-ajustada text-end d-none">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpo-tabla"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="mensaje-denegado" class="alert alert-danger d-none" role="alert">
+        <i class="bi bi-shield-lock"></i> No tienes permiso para ver esta información.
+    </div>
+    <div id="mensaje-estado" class="alert alert-secondary" role="status">Cargando...</div>
+</div>
+
+<!-- MODAL: alta y edición -->
+<div class="modal fade" id="modal-permiso" tabindex="-1" aria-labelledby="modal-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <form class="modal-content" id="form-permiso" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-titulo">Agregar permiso</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="cfg-id">
+
+                <div class="mb-3">
+                    <label for="cfg-usuario" class="form-label fw-semibold">Usuario</label>
+                    <input type="text" id="cfg-usuario" class="form-control" list="lista-usuarios"
+                           placeholder="Elige de la lista o pega el Auth ID" autocomplete="off">
+                    <datalist id="lista-usuarios"></datalist>
+                    <div class="invalid-feedback">Elige un usuario de la lista o pega un Auth ID válido.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="cfg-tabla" class="form-label fw-semibold">Tabla</label>
+                    <input type="text" id="cfg-tabla" class="form-control" list="lista-tablas" autocomplete="off"
+                           placeholder="Ej. ventas">
+                    <datalist id="lista-tablas"></datalist>
+                    <div class="invalid-feedback">Indica la tabla a la que aplica el permiso.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="cfg-lectura" class="form-label fw-semibold">Lectura</label>
+                    <select id="cfg-lectura" class="form-select">
+                        <option value="Todos">Todos: ve todos los registros</option>
+                        <option value="Cargados">Cargados: solo los suyos</option>
+                        <option value="Cedis">Cedis: ventas de uno o más cedis</option>
+                        <option value="Direccionado">Direccionado: solo pedidos direccionados</option>
+                        <option value="Ninguno">Ninguno: no ve la tabla</option>
+                    </select>
+                </div>
+
+                <div class="mb-3 d-none" id="grupo-cedis">
+                    <label for="cfg-cedis" class="form-label fw-semibold">Cedis permitidos</label>
+                    <input type="text" id="cfg-cedis" class="form-control" placeholder="Ej. Puebla, Atlixco" autocomplete="off">
+                    <div class="form-text">Separa varios con coma. Disponibles: Puebla, Cuetzalan, Atlixco, Puebla Norte, Tuxtepec.</div>
+                    <div class="invalid-feedback">Indica al menos un cedis.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="cfg-escritura" class="form-label fw-semibold">Escritura</label>
+                    <select id="cfg-escritura" class="form-select">
+                        <option value="READ_ONLY">READ_ONLY: solo consulta</option>
+                        <option value="ADDS_ONLY">ADDS_ONLY: solo agregar</option>
+                        <option value="UPDATE">UPDATE: solo editar</option>
+                        <option value="ADDS_AND_UPDATES">ADDS_AND_UPDATES: agregar y editar</option>
+                        <option value="ALL_CHANGES">ALL_CHANGES: agregar, editar y borrar</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="cfg-alcance" class="form-label fw-semibold">Alcance de escritura</label>
+                    <select id="cfg-alcance" class="form-select">
+                        <option value="Cargados">Cargados: solo sobre registros suyos</option>
+                        <option value="Todos">Todos: sobre cualquier registro</option>
+                    </select>
+                    <div class="form-text">Define sobre qué registros aplica la escritura. Ejemplo: en ventas, "Todos" permite vender a cualquier cliente.</div>
+                </div>
+
+                <div class="mb-2">
+                    <label for="cfg-obs" class="form-label fw-semibold">Observaciones</label>
+                    <input type="text" id="cfg-obs" class="form-control" placeholder="Ej. nombre del usuario">
+                </div>
+
+                <div id="cfg-error" class="alert alert-danger py-2 mt-3 mb-0 d-none" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary" id="btn-guardar">
+                    <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+                    <span class="texto-btn">Guardar cambios</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const sb = window.supabase.createClient(
+        'https://dolbhhrowpaksvqmwokk.supabase.co',
+        'sb_publishable_5-ZXe7byllhYjiq4QNjZsQ_3MJAftKA',
+        { auth: { persistSession: true, autoRefreshToken: true } }
+    );
+
+    const ESCRIBE_ALTA = ['ADDS_ONLY', 'ADDS_AND_UPDATES', 'ALL_CHANGES'];
+    const ESCRIBE_EDICION = ['UPDATE', 'ADDS_AND_UPDATES', 'ALL_CHANGES'];
+    const TABLAS_BASE = ['articulos', 'clientes', 'Config_Lectura', 'detalle_de_ventas',
+                         'precios', 'presentaciones', 'usuarios', 'ventas'];
+    const COLOR_LECTURA = { Todos: 'success', Cargados: 'warning', Cedis: 'info', Direccionado: 'primary', Ninguno: 'secondary' };
+    const COLOR_ESCRITURA = { READ_ONLY: 'secondary', ADDS_ONLY: 'info', UPDATE: 'warning',
+                              ADDS_AND_UPDATES: 'primary', ALL_CHANGES: 'danger' };
+    const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+    let puedeAgregar = false;
+    let puedeEditar = false;
+    let miId = '';
+    let configsGlobal = [];
+    let nombres = {};   // auth_user_id -> "Nombre (ID_Usuario)"
+
+    const $ = id => document.getElementById(id);
+    const modal = new bootstrap.Modal($('modal-permiso'));
+
+    function esc(v) {
+        const d = document.createElement('div');
+        d.textContent = v ?? '';
+        return d.innerHTML;
+    }
+    function normalizar(v) {
+        return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+    function mostrarEstado(texto, tipo = 'secondary') {
+        const m = $('mensaje-estado');
+        m.className = `alert alert-${tipo}`;
+        m.textContent = texto;
+    }
+    function badge(valor, colores) {
+        if (!valor) return '<span class="text-muted">N/A</span>';
+        return `<span class="badge text-bg-${colores[valor] || 'secondary'}">${esc(valor)}</span>`;
+    }
+
+    async function cargarPermisos() {
+        $('contenedor-tabla').classList.add('d-none');
+        $('mensaje-denegado').classList.add('d-none');
+        $('th-acciones').classList.add('d-none');
+        $('btn-nuevo').classList.add('d-none');
+        $('mensaje-estado').classList.remove('d-none');
+        mostrarEstado('Verificando permisos...');
+        puedeAgregar = false;
+        puedeEditar = false;
+
+        const { data: { user }, error: authError } = await sb.auth.getUser();
+        if (authError || !user) { mostrarEstado('No has iniciado sesión.', 'warning'); return; }
+        miId = user.id;
+
+        const { data: permiso, error: permisoError } = await sb
+            .from('Config_Lectura')
+            .select('permiso_lectura, permiso_escritura')
+            .eq('id_usuario', user.id)
+            .eq('tabla', 'Config_Lectura')
+            .maybeSingle();
+
+        if (permisoError) { mostrarEstado('Error al verificar permisos: ' + permisoError.message, 'danger'); return; }
+
+        if (!permiso || permiso.permiso_lectura !== 'Todos') {
+            $('mensaje-estado').classList.add('d-none');
+            $('mensaje-denegado').classList.remove('d-none');
+            return;
+        }
+
+        const esc_ = permiso.permiso_escritura || '';
+        puedeAgregar = ESCRIBE_ALTA.includes(esc_);
+        puedeEditar = ESCRIBE_EDICION.includes(esc_);
+        if (puedeAgregar) $('btn-nuevo').classList.remove('d-none');
+        if (puedeEditar) $('th-acciones').classList.remove('d-none');
+
+        mostrarEstado('Cargando datos...');
+
+        // Nombres de usuario (opcional: si no hay permiso sobre "usuarios", se muestra solo el Auth ID)
+        const { data: usuarios } = await sb.from('usuarios').select('auth_user_id, ID_Usuario, Nombre');
+        nombres = {};
+        (usuarios || []).forEach(u => {
+            if (u.auth_user_id && !nombres[u.auth_user_id]) {
+                nombres[u.auth_user_id] = `${u.Nombre || 'Sin nombre'} (${u.ID_Usuario || 's/id'})`;
+            }
+        });
+
+        const { data: configs, error: dbError } = await sb
+            .from('Config_Lectura')
+            .select('*')
+            .order('id_usuario', { ascending: true })
+            .order('tabla', { ascending: true });
+
+        if (dbError) { mostrarEstado('Error al cargar tabla: ' + dbError.message, 'danger'); return; }
+
+        configsGlobal = configs || [];
+        poblarListas();
+        renderTabla();
+        $('mensaje-estado').classList.add('d-none');
+        $('contenedor-tabla').classList.remove('d-none');
+    }
+
+    function poblarListas() {
+        const dlUsuarios = $('lista-usuarios');
+        dlUsuarios.replaceChildren();
+        Object.entries(nombres).forEach(([id, nombre]) => {
+            const o = document.createElement('option');
+            o.value = `${nombre} | ${id}`;
+            dlUsuarios.appendChild(o);
+        });
+
+        const tablas = [...new Set([...TABLAS_BASE, ...configsGlobal.map(c => c.tabla).filter(Boolean)])]
+            .sort((a, b) => a.localeCompare(b, 'es'));
+        const dlTablas = $('lista-tablas');
+        dlTablas.replaceChildren();
+        tablas.forEach(t => {
+            const o = document.createElement('option');
+            o.value = t;
+            dlTablas.appendChild(o);
+        });
+    }
+
+    function renderTabla() {
+        const termino = normalizar($('buscador').value.trim());
+        const filtradas = configsGlobal.filter(c => {
+            if (!termino) return true;
+            const texto = normalizar([nombres[c.id_usuario], c.id_usuario, c.tabla, c.permiso_lectura,
+                                      c.permiso_escritura, c.alcance_escritura, c.observaciones, c.cedis].join(' '));
+            return termino.split(/\s+/).every(p => texto.includes(p));
+        });
+
+        $('contador').textContent = `Mostrando ${filtradas.length} de ${configsGlobal.length} permisos`;
+
+        if (!filtradas.length) {
+            $('cuerpo-tabla').innerHTML =
+                `<tr><td colspan="7" class="text-center text-muted py-4">No hay permisos que coincidan.</td></tr>`;
+            return;
+        }
+
+        $('cuerpo-tabla').innerHTML = filtradas.map(c => `
+            <tr>
+                <td>
+                    <div class="fw-semibold">${esc(nombres[c.id_usuario] || c.observaciones || 'Usuario')}</div>
+                    <small class="text-muted">${esc(c.id_usuario || 'N/A')}</small>
+                </td>
+                <td><span class="badge text-bg-dark">${esc(c.tabla || 'N/A')}</span></td>
+                <td class="col-ajustada">${badge(c.permiso_lectura, COLOR_LECTURA)}${c.permiso_lectura === 'Cedis' && c.cedis ? `<div class="small text-muted">${esc(c.cedis)}</div>` : ''}</td>
+                <td class="col-ajustada">${badge(c.permiso_escritura, COLOR_ESCRITURA)}</td>
+                <td class="col-ajustada">${esc(c.alcance_escritura || 'N/A')}</td>
+                <td>${esc(c.observaciones || '')}</td>
+                ${puedeEditar ? `<td class="col-ajustada text-end">
+                    <button type="button" class="btn btn-sm btn-primary" data-editar="${esc(c.id)}">
+                        <i class="bi bi-pencil-square"></i> Editar
+                    </button></td>` : ''}
+            </tr>`).join('');
+    }
+
+    $('buscador').addEventListener('input', renderTabla);
+    $('btn-actualizar').addEventListener('click', cargarPermisos);
+    $('btn-nuevo').addEventListener('click', abrirNuevo);
+    $('cuerpo-tabla').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-editar]');
+        if (btn) abrirEditar(btn.dataset.editar);
+    });
+    $('form-permiso').addEventListener('input', e => e.target.classList.remove('is-invalid'));
+    $('modal-permiso').addEventListener('shown.bs.modal', () => {
+        (!$('cfg-id').value ? $('cfg-usuario') : $('cfg-lectura')).focus();
+    });
+
+    function limpiarErrores() {
+        $('form-permiso').querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+        $('cfg-error').classList.add('d-none');
+    }
+
+    function alternarCedis() {
+        $('grupo-cedis').classList.toggle('d-none', $('cfg-lectura').value !== 'Cedis');
+    }
+    $('cfg-lectura').addEventListener('change', alternarCedis);
+
+    function abrirNuevo() {
+        limpiarErrores();
+        $('form-permiso').reset();
+        $('cfg-id').value = '';
+        $('modal-titulo').textContent = 'Agregar permiso';
+        $('cfg-usuario').disabled = false;
+        $('cfg-tabla').disabled = false;
+        $('cfg-lectura').value = 'Todos';
+        $('cfg-escritura').value = 'READ_ONLY';
+        $('cfg-alcance').value = 'Cargados';
+        $('cfg-cedis').value = '';
+        alternarCedis();
+        modal.show();
+    }
+
+    function abrirEditar(id) {
+        const c = configsGlobal.find(x => String(x.id) === String(id));
+        if (!c) return;
+        limpiarErrores();
+        $('form-permiso').reset();
+        $('cfg-id').value = c.id;
+        $('modal-titulo').textContent = 'Editar permiso';
+        // Usuario y tabla identifican el permiso: no se cambian al editar
+        $('cfg-usuario').value = nombres[c.id_usuario] ? `${nombres[c.id_usuario]} | ${c.id_usuario}` : c.id_usuario;
+        $('cfg-usuario').disabled = true;
+        $('cfg-tabla').value = c.tabla || '';
+        $('cfg-tabla').disabled = true;
+        $('cfg-lectura').value = c.permiso_lectura || 'Todos';
+        $('cfg-escritura').value = c.permiso_escritura || 'READ_ONLY';
+        $('cfg-alcance').value = c.alcance_escritura || 'Cargados';
+        $('cfg-obs').value = c.observaciones || '';
+        $('cfg-cedis').value = c.cedis || '';
+        alternarCedis();
+        modal.show();
+    }
+
+    function mostrarErrorModal(texto) {
+        const e = $('cfg-error');
+        e.textContent = texto;
+        e.classList.remove('d-none');
+    }
+
+    $('form-permiso').addEventListener('submit', async e => {
+        e.preventDefault();
+        limpiarErrores();
+
+        const id = $('cfg-id').value;
+        const coincidencia = $('cfg-usuario').value.match(UUID);
+        const id_usuario = coincidencia ? coincidencia[0].toLowerCase() : '';
+        const tabla = $('cfg-tabla').value.trim();
+
+        if (!id) {
+            let valido = true;
+            if (!id_usuario) { $('cfg-usuario').classList.add('is-invalid'); valido = false; }
+            if (!tabla) { $('cfg-tabla').classList.add('is-invalid'); valido = false; }
+            if (!valido) { $('form-permiso').querySelector('.is-invalid').focus(); return; }
+        }
+
+        const datos = {
+            permiso_lectura: $('cfg-lectura').value,
+            permiso_escritura: $('cfg-escritura').value,
+            alcance_escritura: $('cfg-alcance').value,
+            observaciones: $('cfg-obs').value.trim()
+        };
+
+        const cedisTxt = $('cfg-cedis').value.split(/[,;]/).map(x => x.trim()).filter(Boolean).join(', ');
+        if (datos.permiso_lectura === 'Cedis' && !cedisTxt) {
+            $('cfg-cedis').classList.add('is-invalid');
+            $('cfg-cedis').focus();
+            return;
+        }
+        datos.cedis = datos.permiso_lectura === 'Cedis' ? cedisTxt : null;
+
+        // Evita quitarse a uno mismo el acceso a esta pantalla
+        const editandoMiAcceso = id
+            ? configsGlobal.some(c => String(c.id) === String(id) && c.id_usuario === miId && c.tabla === 'Config_Lectura')
+            : false;
+        if (editandoMiAcceso && datos.permiso_lectura !== 'Todos') {
+            if (!confirm('Vas a quitarte la lectura "Todos" sobre Config_Lectura. Perderás acceso a esta pantalla. ¿Continuar?')) return;
+        }
+
+        const btn = $('btn-guardar');
+        const spinner = btn.querySelector('.spinner-border');
+        btn.disabled = true;
+        spinner.classList.remove('d-none');
+
+        let error, filas;
+        if (id) {
+            ({ data: filas, error } = await sb.from('Config_Lectura').update(datos).eq('id', id).select());
+        } else {
+            ({ data: filas, error } = await sb.from('Config_Lectura')
+                .insert([{ id_usuario, tabla, ...datos }]).select());
+        }
+
+        btn.disabled = false;
+        spinner.classList.add('d-none');
+
+        if (error) {
+            mostrarErrorModal(error.code === '23505'
+                ? 'Ese usuario ya tiene un permiso para esa tabla. Edítalo en lugar de crear otro.'
+                : 'Error al guardar: ' + error.message);
+            return;
+        }
+        // Una política que bloquea un UPDATE no da error: simplemente no cambia ninguna fila
+        if (!filas || !filas.length) {
+            mostrarErrorModal('No se guardó ningún cambio. Es posible que no tengas permiso para esta operación.');
+            return;
+        }
+
+        modal.hide();
+        cargarPermisos();
+    });
+
+    document.addEventListener('DOMContentLoaded', cargarPermisos);
+</script>
+</body>
+</html>

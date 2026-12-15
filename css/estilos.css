@@ -1,0 +1,87 @@
+.modal {
+    display: none;
+}
+
+.modal.activo {
+    display: flex;
+}
+
+
+.tabla-responsive {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 75vh;
+    margin-top: 15px;
+    background: white;
+    border-radius: 9px;
+    border: 1px solid #e1e5e9;
+}
+
+table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: auto;
+}
+
+th, td {
+    padding: 11px 13px;
+    border-bottom: 1px solid #e5e9ef;
+    border-right: 1px solid #e5e9ef;
+    text-align: left;
+    font-size: 12px;
+    vertical-align: middle;
+
+    min-width: 100px;
+    max-width: 250px;
+
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Encabezados fijos al desplazarse verticalmente */
+thead th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #073763;
+    color: white;
+    font-size: 11px;
+    text-transform: uppercase;
+    white-space: normal;
+}
+
+/* Primera columna fija al desplazarse horizontalmente */
+thead th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 7;
+}
+
+tbody td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #f1f5f9;
+    font-weight: 600;
+}
+
+tbody tr:hover td:first-child {
+    background: #edf4fc;
+}
+
+tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+tbody tr:hover {
+    background: #edf4fc;
+}
+
+td a {
+    color: #0d6efd;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+}

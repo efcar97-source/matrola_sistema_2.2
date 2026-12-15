@@ -1,0 +1,33 @@
+/* Estatus contable en ventas.html (complementa a Bootstrap) */
+
+/* Importes alineados a la derecha, con cifras de ancho fijo */
+.cifra-contable {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Saldo pendiente: se resalta solo si todavía se debe algo */
+.saldo-pendiente {
+    font-weight: 600;
+    color: #b02a37;
+}
+.saldo-cero {
+    color: #6c757d;
+}
+
+/* Etiqueta del estatus contable (no depende de Bootstrap) */
+.badge-contable {
+    display: inline-block;
+    padding: 0.3em 0.65em;
+    border-radius: 0.375rem;
+    font-size: 0.78em;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    vertical-align: baseline;
+}
+.contable-secondary { background: #6c757d; color: #fff; }
+.contable-warning   { background: #ffc107; color: #000; }
+.contable-success   { background: #198754; color: #fff; }
+.contable-light     { background: #f8f9fa; color: #495057; border: 1px solid #ced4da; }

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Módulo de Artículos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .img-articulo { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; transition: transform .2s; }
+        .img-articulo:hover { transform: scale(1.15); }
+
+        /* Anchos de columna: la descripción absorbe el espacio sobrante y las demás se ajustan a su contenido */
+        #tabla-articulos th, #tabla-articulos td { vertical-align: middle; }
+        .col-img  { width: 64px; }
+        .col-id   { width: 1%; white-space: nowrap; }
+        .col-desc { min-width: 220px; word-break: break-word; }
+        .col-chica { width: 1%; white-space: nowrap; }
+
+        /* Cabecera fija al hacer scroll dentro del contenedor */
+        .tabla-scroll { max-height: 75vh; overflow: auto; }
+        .tabla-scroll thead th { position: sticky; top: 0; z-index: 2; }
+    </style>
+</head>
+<body class="bg-body-tertiary">
+<div class="container-fluid py-3 px-3 px-lg-4">
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+            <h2 class="h4 mb-0">Catálogo de Artículos</h2>
+            <a href="index.html" class="small text-decoration-none">← Volver al menú</a>
+        </div>
+        <button class="btn btn-outline-primary btn-sm" id="btn-actualizar">Actualizar tabla</button>
+    </div>
+
+    <div id="mensaje-error" class="alert alert-info py-2">Cargando...</div>
+    <div id="mensaje-denegado" class="alert alert-danger d-none">No tienes permiso para ver esta información.</div>
+
+    <div id="contenedor-tabla" class="d-none">
+        <!-- Buscador -->
+        <div class="row g-2 align-items-center mb-3">
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="input-group">
+                    <span class="input-group-text">🔍</span>
+                    <input type="search" id="buscador" class="form-control"
+                           placeholder="Buscar por descripción, ID, marca o familia" autocomplete="off">
+                </div>
+            </div>
+            <div class="col-6 col-md-auto">
+                <select id="filtro-familia" class="form-select">
+                    <option value="">Todas las familias</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-auto">
+                <select id="filtro-estatus" class="form-select">
+                    <option value="">Todos los estatus</option>
+                    <option value="activo">Activos</option>
+                    <option value="inactivo">Inactivos</option>
+                </select>
+            </div>
+            <div class="col-auto ms-md-auto">
+                <span id="contador" class="text-secondary small"></span>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="table-responsive tabla-scroll">
+                <table id="tabla-articulos" class="table table-sm table-hover table-striped align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="col-img">Imagen</th>
+                            <th class="col-id">ID artículo</th>
+                            <th class="col-desc">Descripción</th>
+                            <th class="col-chica d-none d-md-table-cell">Familia</th>
+                            <th class="col-chica d-none d-md-table-cell">Unidad</th>
+                            <th class="col-chica d-none d-md-table-cell">Marca</th>
+                            <th class="col-chica">Estatus</th>
+                            <th class="col-chica">Presentaciones</th>
+                            <th id="th-acciones" class="col-chica d-none">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-tabla"></tbody>
+                </table>
+            </div>
+        </div>
+        <p id="sin-resultados" class="text-center text-secondary my-4 d-none">No se encontraron artículos con esa búsqueda.</p>
+    </div>
+</div>
+
+<!-- MODAL PRESENTACIONES -->
+<div class="modal fade" id="modal-presentaciones" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-titulo">Presentaciones del artículo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Presentación</th>
+                                <th>Factor</th>
+                                <th>Cód. barras</th>
+                                <th>Notas</th>
+                                <th>Estatus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-presentaciones"></tbody>
+                    </table>
+                </div>
+                <p id="mensaje-sin-pres" class="text-secondary text-center my-3 d-none">Este artículo no tiene presentaciones registradas.</p>
+
+                <div id="form-agregar-presentacion" class="d-none border-top mt-4 pt-3">
+                    <h6>Agregar nueva presentación</h6>
+                    <input type="hidden" id="add-id-articulo">
+                    <div class="row g-2">
+                        <div class="col-12 col-md-5">
+                            <input type="text" id="add-presentacion" class="form-control" placeholder="Ej. Saco 50 kg">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <input type="number" id="add-factor" class="form-control" placeholder="Factor (Ej. 0.05)" step="0.0001">
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <input type="text" id="add-barras" class="form-control" placeholder="Código de barras">
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-success btn-sm" id="btn-guardar-pres">Guardar presentación</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const sb = window.supabase.createClient(
+        'https://dolbhhrowpaksvqmwokk.supabase.co',
+        'sb_publishable_5-ZXe7byllhYjiq4QNjZsQ_3MJAftKA',
+        { auth: { persistSession: true, autoRefreshToken: true } }
+    );
+
+    let puedeEscribir = false;
+    let todosLosArticulos = [];
+
+    const $ = id => document.getElementById(id);
+    const modalPres = new bootstrap.Modal($('modal-presentaciones'));
+
+    // Evita romper el HTML (o inyectar código) con textos de la base de datos
+    function esc(valor) {
+        return String(valor ?? '')
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    // Normaliza para buscar sin importar mayúsculas ni acentos
+    function norm(texto) {
+        return String(texto ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function mostrarMensaje(texto, tipo = 'info') {
+        const m = $('mensaje-error');
+        m.className = `alert alert-${tipo} py-2`;
+        m.innerText = texto;
+    }
+
+    async function cargarArticulos() {
+        $('contenedor-tabla').classList.add('d-none');
+        $('mensaje-denegado').classList.add('d-none');
+        $('th-acciones').classList.add('d-none');
+        mostrarMensaje('Verificando sesión...');
+
+        try {
+            const { data: { session }, error: authError } = await sb.auth.getSession();
+            if (authError || !session) {
+                mostrarMensaje('No hay sesión activa. Por favor, ve al inicio y vuelve a entrar.', 'danger');
+                return;
+            }
+            const user = session.user;
+
+            mostrarMensaje('Verificando permisos...');
+
+            const { data: permiso, error: permisoError } = await sb
+                .from('Config_Lectura')
+                .select('permiso_lectura, permiso_escritura')
+                .eq('id_usuario', user.id)
+                .eq('tabla', 'articulos')
+                .maybeSingle();
+
+            if (permisoError) {
+                mostrarMensaje('Error en permisos: ' + permisoError.message, 'danger');
+                return;
+            }
+
+            if (!permiso || permiso.permiso_lectura !== 'Todos') {
+                $('mensaje-error').classList.add('d-none');
+                $('mensaje-denegado').classList.remove('d-none');
+                return;
+            }
+
+            const permisoEsc = permiso.permiso_escritura || '';
+            puedeEscribir = ['UPDATE', 'ADDS_AND_UPDATES', 'ALL_CHANGES'].includes(permisoEsc);
+            if (puedeEscribir) $('th-acciones').classList.remove('d-none');
+
+            mostrarMensaje('Cargando artículos...');
+
+            const { data: articulos, error: dbError } = await sb
+                .from('articulos')
+                .select('*, presentaciones (id_pres)')
+                .order('descripcion', { ascending: true });
+
+            if (dbError) {
+                mostrarMensaje('Error al leer tabla articulos: ' + dbError.message, 'danger');
+                return;
+            }
+
+            todosLosArticulos = articulos || [];
+            poblarFamilias();
+            $('mensaje-error').classList.add('d-none');
+            $('contenedor-tabla').classList.remove('d-none');
+            renderTabla();
+
+        } catch (error) {
+            mostrarMensaje('Error general: ' + error.message, 'danger');
+        }
+    }
+
+    function poblarFamilias() {
+        const select = $('filtro-familia');
+        const actual = select.value;
+        const familias = [...new Set(todosLosArticulos.map(a => a.familia || 'Sin familia'))]
+            .sort((a, b) => a.localeCompare(b, 'es'));
+        select.innerHTML = '<option value="">Todas las familias</option>' +
+            familias.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+        if (familias.includes(actual)) select.value = actual;
+    }
+
+    function renderTabla() {
+        const termino = norm($('buscador').value.trim());
+        const estatusFiltro = $('filtro-estatus').value;
+        const familiaFiltro = $('filtro-familia').value;
+
+        const filtrados = todosLosArticulos
+            .filter(art => {
+                if (familiaFiltro && (art.familia || 'Sin familia') !== familiaFiltro) return false;
+                if (estatusFiltro && norm(art.estatus) !== estatusFiltro) return false;
+                if (!termino) return true;
+                const texto = norm([art.id_articulo, art.descripcion, art.marca, art.familia, art.unidad_base].join(' '));
+                return termino.split(/\s+/).every(palabra => texto.includes(palabra));
+            })
+            // Orden por defecto: descripción (A-Z)
+            .sort((a, b) => (a.descripcion || '').localeCompare(b.descripcion || '', 'es', { sensitivity: 'base' }));
+
+        $('cuerpo-tabla').innerHTML = filtrados.map(art => {
+            const imgUrl = art.imagen || 'https://via.placeholder.com/50?text=Sin+Foto';
+            const numPres = art.presentaciones ? art.presentaciones.length : 0;
+            const activo = norm(art.estatus) === 'activo';
+
+            return `
+                <tr>
+                    <td><a href="${esc(imgUrl)}" target="_blank" rel="noopener"><img src="${esc(imgUrl)}" class="img-articulo" alt="Imagen del artículo"></a></td>
+                    <td class="col-id">${esc(art.id_articulo || 'N/A')}</td>
+                    <td class="col-desc">${esc(art.descripcion || 'N/A')}</td>
+                    <td class="col-chica d-none d-md-table-cell">${esc(art.familia || 'Sin familia')}</td>
+                    <td class="col-chica d-none d-md-table-cell">${esc(art.unidad_base || 'N/A')}</td>
+                    <td class="col-chica d-none d-md-table-cell">${esc(art.marca || 'N/A')}</td>
+                    <td class="col-chica"><span class="badge ${activo ? 'text-bg-success' : 'text-bg-secondary'}">${esc(art.estatus || 'N/A')}</span></td>
+                    <td class="col-chica">
+                        <button class="btn btn-info btn-sm text-white" data-accion="presentaciones"
+                                data-id="${esc(art.id_articulo)}" data-desc="${esc(art.descripcion)}">
+                            📦 Ver (${numPres})
+                        </button>
+                    </td>
+                    ${puedeEscribir ? `<td class="col-chica"><button class="btn btn-primary btn-sm" data-accion="editar" data-id="${esc(art.id_articulo)}">Editar</button></td>` : ''}
+                </tr>`;
+        }).join('');
+
+        $('sin-resultados').classList.toggle('d-none', filtrados.length > 0);
+        $('contador').innerText = `Mostrando ${filtrados.length} de ${todosLosArticulos.length} artículos`;
+    }
+
+    // Botones de la tabla (delegación de eventos)
+    $('cuerpo-tabla').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-accion]');
+        if (!btn) return;
+        if (btn.dataset.accion === 'presentaciones') abrirModalPresentaciones(btn.dataset.id, btn.dataset.desc);
+        if (btn.dataset.accion === 'editar') editarArticulo(btn.dataset.id);
+    });
+
+    $('buscador').addEventListener('input', renderTabla);
+    $('filtro-familia').addEventListener('change', renderTabla);
+    $('filtro-estatus').addEventListener('change', renderTabla);
+    $('btn-actualizar').addEventListener('click', cargarArticulos);
+    $('btn-guardar-pres').addEventListener('click', guardarPresentacion);
+
+    // --- MODAL ---
+    async function abrirModalPresentaciones(id_articulo, descripcion) {
+        $('modal-titulo').innerText = `Presentaciones: ${descripcion}`;
+        $('add-id-articulo').value = id_articulo;
+        modalPres.show();
+
+        const tbody = $('cuerpo-presentaciones');
+        const msgSinPres = $('mensaje-sin-pres');
+
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-secondary">Cargando...</td></tr>';
+        msgSinPres.classList.add('d-none');
+        $('form-agregar-presentacion').classList.toggle('d-none', !puedeEscribir);
+
+        const { data: pres, error } = await sb
+            .from('presentaciones')
+            .select('*')
+            .eq('id_articulo', id_articulo)
+            .order('id_pres', { ascending: true });
+
+        tbody.innerHTML = '';
+
+        if (error) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-danger">Error: ${esc(error.message)}</td></tr>`;
+            return;
+        }
+
+        if (pres.length === 0) {
+            msgSinPres.classList.remove('d-none');
+            return;
+        }
+
+        tbody.innerHTML = pres.map(p => `
+            <tr>
+                <td><strong>${esc(p.presentacion)}</strong></td>
+                <td>${esc(p.factor || 'N/A')}</td>
+                <td>${esc(p.cod_barras || 'N/A')}</td>
+                <td>${esc(p.notas || '')}</td>
+                <td><span class="badge ${p.estatus === 1 ? 'text-bg-success' : 'text-bg-secondary'}">${p.estatus === 1 ? 'Activo' : 'Inactivo'}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    $('modal-presentaciones').addEventListener('hidden.bs.modal', () => {
+        $('add-presentacion').value = '';
+        $('add-factor').value = '';
+        $('add-barras').value = '';
+    });
+
+    async function guardarPresentacion() {
+        const id_articulo = $('add-id-articulo').value;
+        const presentacion = $('add-presentacion').value.trim();
+        const factor = parseFloat($('add-factor').value) || null;
+        const cod_barras = $('add-barras').value.trim();
+
+        if (!presentacion) {
+            alert('La presentación es obligatoria.');
+            return;
+        }
+
+        const { error } = await sb
+            .from('presentaciones')
+            .insert([{ id_articulo, presentacion, factor, cod_barras }]);
+
+        if (error) {
+            alert('Error al guardar: ' + error.message);
+        } else {
+            alert('¡Presentación guardada con éxito!');
+            modalPres.hide();
+            cargarArticulos();
+        }
+    }
+
+    // --- EDITAR ARTÍCULO ---
+    async function editarArticulo(id_articulo) {
+        const { data: art, error } = await sb
+            .from('articulos')
+            .select('descripcion, estatus, familia, imagen')
+            .eq('id_articulo', id_articulo)
+            .single();
+
+        if (error) {
+            alert('Error al buscar artículo: ' + error.message);
+            return;
+        }
+
+        const nuevaDesc = prompt('Editar descripción:', art.descripcion || '');
+        if (nuevaDesc === null) return;
+
+        const nuevoEstatus = prompt('Editar estatus (activo/inactivo):', art.estatus || '');
+        if (nuevoEstatus === null) return;
+
+        const nuevaFamilia = prompt('Editar familia:', art.familia || '');
+        if (nuevaFamilia === null) return;
+
+        const nuevaImagen = prompt('Editar URL de la imagen:', art.imagen || '');
+        if (nuevaImagen === null) return;
+
+        const { error: updateError } = await sb
+            .from('articulos')
+            .update({
+                descripcion: nuevaDesc,
+                estatus: nuevoEstatus,
+                familia: nuevaFamilia,
+                imagen: nuevaImagen
+            })
+            .eq('id_articulo', id_articulo);
+
+        if (updateError) {
+            alert('Error al guardar: ' + updateError.message);
+        } else {
+            alert('¡Artículo actualizado!');
+            cargarArticulos();
+        }
+    }
+
+    setTimeout(cargarArticulos, 300);
+</script>
+</body>
+</html>

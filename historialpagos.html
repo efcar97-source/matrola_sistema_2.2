@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagos · Historial</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="css/tema.css" rel="stylesheet">
+    <link href="css/historialpagos.css" rel="stylesheet">
+</head>
+<body>
+<main class="container-fluid pb-4 px-3 px-lg-4">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h1 class="h3 mb-0">Pagos</h1>
+            <p class="text-muted small mb-0">Historial de pagos y los pedidos que cubrió cada uno</p>
+        </div>
+        <button type="button" id="btn-actualizar" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-clockwise"></i> Actualizar
+        </button>
+    </div>
+
+    <div id="resumen" class="row g-3 mb-3 d-none">
+        <div class="col-6 col-lg-3"><div class="card h-100 resumen-tarjeta"><div class="card-body py-3">
+            <div class="resumen-etiqueta">Pagos</div><div class="resumen-valor" id="r-pagos">0</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100 resumen-tarjeta"><div class="card-body py-3">
+            <div class="resumen-etiqueta">Importe de los pagos</div><div class="resumen-valor" id="r-importe">$0.00</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100 resumen-tarjeta"><div class="card-body py-3">
+            <div class="resumen-etiqueta">Aplicado a pedidos</div><div class="resumen-valor texto-ok" id="r-aplicado">$0.00</div></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card h-100 resumen-tarjeta"><div class="card-body py-3">
+            <div class="resumen-etiqueta">Por aplicar</div><div class="resumen-valor texto-alerta" id="r-pendiente">$0.00</div></div></div></div>
+    </div>
+
+    <div id="contenedor" class="card shadow-sm d-none">
+        <div class="card-header bg-white">
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-lg-3">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="search" id="buscador" class="form-control" autocomplete="off"
+                               placeholder="Buscar por ID de pago, pedido o banco...">
+                    </div>
+                </div>
+                <div class="col-6 col-lg-auto">
+                    <div class="input-group">
+                        <span class="input-group-text">Desde</span>
+                        <input type="date" id="fecha-desde" class="form-control" aria-label="Fecha de pago desde">
+                    </div>
+                </div>
+                <div class="col-6 col-lg-auto">
+                    <div class="input-group">
+                        <span class="input-group-text">Hasta</span>
+                        <input type="date" id="fecha-hasta" class="form-control" aria-label="Fecha de pago hasta">
+                    </div>
+                </div>
+                <div class="col-6 col-lg-auto">
+                    <select id="filtro-modalidad" class="form-select" aria-label="Filtrar por modalidad"></select>
+                </div>
+                <div class="col-6 col-lg-auto">
+                    <select id="filtro-cedis" class="form-select" aria-label="Filtrar por cedis"></select>
+                </div>
+                <div class="col-6 col-lg-auto">
+                    <select id="filtro-aplicacion" class="form-select" aria-label="Filtrar por aplicación">
+                        <option value="">Todas las aplicaciones</option>
+                        <option value="pendiente">Con saldo por aplicar</option>
+                        <option value="total">Totalmente aplicados</option>
+                    </select>
+                </div>
+                <div class="col-6 col-lg-auto">
+                    <button type="button" id="btn-limpiar" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-x-circle"></i> Limpiar
+                    </button>
+                </div>
+            </div>
+            <div class="text-muted small mt-2" id="contador"></div>
+        </div>
+
+        <div class="tabla-ancha tabla-scroll">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID pago</th>
+                        <th>Fecha de pago</th>
+                        <th>Modalidad</th>
+                        <th>Banco</th>
+                        <th>Cedis</th>
+                        <th class="col-cifra">Importe del pago</th>
+                        <th>Pedidos pagados</th>
+                        <th class="col-cifra">Aplicado</th>
+                        <th class="col-cifra">Por aplicar</th>
+                        <th>Vinculación</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpo"></tbody>
+            </table>
+        </div>
+
+        <div id="pie-mas" class="card-footer bg-white text-center d-none">
+            <button type="button" id="btn-mas" class="btn btn-outline-secondary btn-sm"></button>
+        </div>
+    </div>
+
+    <div id="aviso-limite" class="alert alert-warning d-none mt-3" role="alert"></div>
+    <div id="mensaje-denegado" class="alert alert-danger d-none" role="alert">
+        <i class="bi bi-shield-lock"></i> No tienes permiso para consultar los pagos.
+    </div>
+    <div id="estado" class="alert alert-secondary" role="status">Cargando...</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/app.js"></script>
+<script src="js/historialpagos.js"></script>
+</body>
+</html>

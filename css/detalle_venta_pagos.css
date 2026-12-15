@@ -1,0 +1,73 @@
+/* Sección "Pagos del pedido" en detalle_venta.html */
+
+#seccion-pagos .resumen-pagos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+#seccion-pagos .dato-resumen {
+    flex: 1 1 140px;
+    padding: 10px 12px;
+    border: 1px solid #e3e6ea;
+    border-radius: 6px;
+    background: #fff;
+}
+
+#seccion-pagos .dato-resumen small {
+    display: block;
+    color: #6c757d;
+    margin-bottom: 2px;
+}
+
+#seccion-pagos .dato-resumen strong {
+    font-size: 1.1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+#seccion-pagos .tabla-pagos th,
+#seccion-pagos .tabla-pagos td {
+    font-size: 14px;
+}
+
+#seccion-pagos .sin-pagos {
+    padding: 14px;
+    border: 1px dashed #ced4da;
+    border-radius: 6px;
+    color: #6c757d;
+    text-align: center;
+}
+
+/* Encabezado de la sección y botón */
+#seccion-pagos .encabezado-pagos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+#seccion-pagos .encabezado-pagos h3 {
+    margin: 0;
+}
+#seccion-pagos .btn-pagar {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 4px;
+    background: #198754;
+    color: #fff;
+    font-size: 14px;
+    text-decoration: none;
+}
+#seccion-pagos .btn-pagar:hover {
+    background: #157347;
+}
+
+/* La tabla hereda el estilo base de la página; aquí solo el scroll horizontal */
+#seccion-pagos .tabla-pagos-scroll {
+    overflow-x: auto;
+}
+#seccion-pagos .tabla-pagos {
+    margin-top: 0;
+}
