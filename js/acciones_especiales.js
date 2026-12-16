@@ -159,28 +159,95 @@ function abrirProgramar(pedido, ctx) {
     const cajaOv = document.getElementById('prog-ov');
     cajaOv.replaceChildren();
     cajaOv.classList.toggle('d-none', !progLineasOv.length);
-    if (progLineasOv.length) cargarOvDireccionados(pedido);
+    if (progLineasOv.length) cargarOvDireccionados();
 
     progModal.show();
 }
 
-function cargarOvDireccionados(pedido) {
+// Resultado de comprobar cada OV escrita: { valor, nivel: 'ok' | 'aviso' | 'error', texto }
+let progOvEstado = [];
+let progOvTimers = [];
+const COLUMNAS_OV = 'id, clave_de_venta, producto, planta, tipo_de_cemento, cantidad, fecha, estatus';
+
+function cargarOvDireccionados() {
     const caja = document.getElementById('prog-ov');
-    
-    // Ya no consultamos la base de datos ni mostramos un select, 
-    // ahora generamos inputs de texto/número directamente.
+    progOvEstado = progLineasOv.map(() => null);
+    progOvTimers = [];
+
     caja.innerHTML = '<div class="border rounded p-3 bg-light"><div class="fw-semibold mb-1">Orden de venta de cada producto</div>' +
-        '<div class="small text-muted mb-2">Pedido Direccionado: escribe el número de OV que corresponde a cada partida.</div>' +
-        progLineasOv.map((l, i) => {
-            return `
+        '<div class="small text-muted mb-2">Pedido Direccionado: escribe el número de OV de cada partida. ' +
+        'Se comprueba que exista y que sea del mismo artículo.</div>' +
+        progLineasOv.map((l, i) => `
             <div class="mb-2">
                 <label for="prog-ov-${i}" class="form-label mb-1">${escAccion(l.articulo)} <span class="text-muted">· cant. ${escAccion(numeroPlano(l.cantidad))}</span></label>
-                <input type="number" id="prog-ov-${i}" class="form-control" value="${escAccion(l.ovActual || '')}" placeholder="Escribe el número de OV..." autocomplete="off" step="1" min="0">
+                <input type="number" id="prog-ov-${i}" class="form-control" value="${escAccion(sinOv(l.ovActual) ? '' : l.ovActual)}"
+                       placeholder="Escribe el número de OV..." autocomplete="off" step="1" min="1" inputmode="numeric">
                 <div class="invalid-feedback">Escribe un número de OV válido para este producto.</div>
-            </div>`;
-        }).join('') + '</div>';
-        
+                <div class="small mt-1" id="prog-ov-info-${i}"></div>
+            </div>`).join('') + '</div>';
     progOvListo = true;
+
+    progLineasOv.forEach((l, i) => {
+        const input = document.getElementById(`prog-ov-${i}`);
+        input.addEventListener('input', () => {
+            clearTimeout(progOvTimers[i]);
+            progOvEstado[i] = null;
+            mostrarInfoOv(i, null);
+            progOvTimers[i] = setTimeout(() => verificarOv(i), 450);   // se espera a que termine de escribir
+        });
+        if (input.value) verificarOv(i);                                // OV que la partida ya tenía
+    });
+}
+
+function mostrarInfoOv(i, r) {
+    const el = document.getElementById(`prog-ov-info-${i}`);
+    if (!el) return;
+    const clases = { ok: 'text-success', aviso: 'text-warning', error: 'text-danger', espera: 'text-muted' };
+    el.className = 'small mt-1 ' + (r ? clases[r.nivel] || '' : '');
+    el.textContent = r ? r.texto : '';
+}
+
+// Comprueba una OV escrita: que exista y que sea del artículo de la partida. Devuelve el resultado.
+async function verificarOv(i) {
+    const input = document.getElementById(`prog-ov-${i}`);
+    if (!input) return null;
+    const valor = input.value.trim();
+    if (!valor) { progOvEstado[i] = null; mostrarInfoOv(i, null); return null; }
+
+    let r;
+    if (!/^\d+$/.test(valor) || Number(valor) <= 0) {
+        r = { valor, nivel: 'error', texto: 'Escribe un número de OV mayor a cero.' };
+    } else if (progOvEstado[i] && progOvEstado[i].valor === valor) {
+        return progOvEstado[i];                                          // ya comprobada
+    } else {
+        mostrarInfoOv(i, { nivel: 'espera', texto: 'Comprobando OV...' });
+        try {
+            const { data, error } = await progCtx.sb.from('ordenes_de_venta')
+                .select(COLUMNAS_OV).eq('id', Number(valor)).maybeSingle();
+            const actual = document.getElementById(`prog-ov-${i}`);
+            if (!actual || actual.value.trim() !== valor) return null;   // siguió escribiendo: este resultado ya no sirve
+
+            if (error) {
+                r = { valor, nivel: 'aviso', texto: `No se pudo comprobar la OV (${error.message}); se validará al guardar.` };
+            } else if (!data) {
+                r = { valor, nivel: 'error', texto: `La OV ${valor} no existe.` };
+            } else if (data.producto !== progLineasOv[i].idArticulo) {
+                r = { valor, nivel: 'error', texto: `La OV ${valor} es del artículo ${data.producto}, no de ${progLineasOv[i].idArticulo}.` };
+            } else {
+                const detalle = [data.clave_de_venta ? `Clave ${data.clave_de_venta}` : '', data.planta, data.tipo_de_cemento,
+                                 data.cantidad != null ? `Cant. ${data.cantidad}` : '', data.fecha ? fechaCorta(data.fecha) : '']
+                                .filter(Boolean).join(' · ');
+                const noDisponible = data.estatus && normalizarAccion(data.estatus) !== 'disponible';
+                r = { valor, nivel: noDisponible ? 'aviso' : 'ok',
+                      texto: `OV ${valor}${detalle ? ' · ' + detalle : ''}` + (noDisponible ? ` · Aviso: figura como "${data.estatus}".` : ' ✓') };
+            }
+        } catch (err) {
+            r = { valor, nivel: 'aviso', texto: `No se pudo comprobar la OV (${err.message}); se validará al guardar.` };
+        }
+    }
+    progOvEstado[i] = r;
+    mostrarInfoOv(i, r);
+    return r;
 }
 
 function mostrarErrorProgramar(texto) {
@@ -215,20 +282,12 @@ async function guardarProgramacion(e) {
     }
     ['viaje', 'orden', 'placas', 'chofer'].forEach(k => marcar(campos[k], !campos[k].value.trim()));
 
-    // Pedido Direccionado: todas las partidas con su OV
+    // Pedido Direccionado: todas las partidas con una OV que exista y sea de su artículo
     if (progLineasOv.length) {
-        if (!progOvListo) {
-            mostrarErrorProgramar('Espera a que cargue la información de las OVs.');
-            valido = false;
-        } else {
-            progLineasOv.forEach((l, i) => {
-                const input = document.getElementById(`prog-ov-${i}`);
-                const valor = input.value.trim();
-                // Validamos que no esté vacío y que sea solo números
-                if (!valor || !/^\d+$/.test(valor)) {
-                    marcar(input, true);
-                }
-            });
+        const resultados = await Promise.all(progLineasOv.map((l, i) => verificarOv(i)));
+        resultados.forEach((r, i) => { if (!r || r.nivel === 'error') marcar(document.getElementById(`prog-ov-${i}`), true); });
+        if (resultados.some(r => r && r.nivel === 'error')) {
+            mostrarErrorProgramar('Revisa las OV marcadas: deben existir y ser del mismo artículo que la partida.');
         }
     }
 
@@ -263,7 +322,8 @@ async function guardarProgramacion(e) {
                 .eq('id', progLineasOv[i].idDetalle).select('id');
             if (errDet || !det || !det.length) {
                 mostrarErrorProgramar('No se pudo guardar la OV de la partida' +
-                    (errDet ? ': ' + errDet.message : '. Es posible que no tengas permiso para modificar las partidas.') +
+                    (errDet ? ': ' + (errDet.code === '23503' ? 'esa OV no existe.' : errDet.message)
+                            : '. Es posible que no tengas permiso para modificar las partidas.') +
                     ' El pedido no se programó.');
                 return;
             }
