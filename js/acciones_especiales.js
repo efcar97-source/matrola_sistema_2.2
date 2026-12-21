@@ -159,95 +159,92 @@ function abrirProgramar(pedido, ctx) {
     const cajaOv = document.getElementById('prog-ov');
     cajaOv.replaceChildren();
     cajaOv.classList.toggle('d-none', !progLineasOv.length);
-    if (progLineasOv.length) cargarOvDireccionados();
+    if (progLineasOv.length) cargarOvDireccionados(pedido);
 
     progModal.show();
 }
 
-// Resultado de comprobar cada OV escrita: { valor, nivel: 'ok' | 'aviso' | 'error', texto }
-let progOvEstado = [];
-let progOvTimers = [];
-const COLUMNAS_OV = 'id, clave_de_venta, producto, planta, tipo_de_cemento, cantidad, fecha, estatus';
+// OV disponibles de los artículos del pedido (estatus "Disponible"); al programar pasan a "No disponible"
+let progOvDisponibles = [];
+const COLUMNAS_OV = 'id, clave_de_venta, producto, planta, tipo_de_cemento, cantidad, fecha';
 
-function cargarOvDireccionados() {
+const etiquetaOv = o => [o.clave_de_venta ? `Clave ${o.clave_de_venta}` : '', o.planta, o.tipo_de_cemento,
+                         o.cantidad != null ? `Cant. ${o.cantidad}` : '', o.fecha ? fechaCorta(o.fecha) : '']
+                        .filter(Boolean).join(' · ');
+const opcionesOv = i => progOvDisponibles.filter(o => o.producto === progLineasOv[i].idArticulo);
+
+// La OV escrita en la partida i, si es una de las disponibles de su artículo; si no, null
+function ovDePartida(i) {
+    const input = document.getElementById(`prog-ov-${i}`);
+    const valor = input ? input.value.trim() : '';
+    return /^\d+$/.test(valor) ? opcionesOv(i).find(o => String(o.id) === String(Number(valor))) || null : null;
+}
+
+function actualizarInfoOv(i) {
+    const el = document.getElementById(`prog-ov-info-${i}`);
+    const input = document.getElementById(`prog-ov-${i}`);
+    if (!el || !input) return;
+    const valor = input.value.trim();
+    const total = opcionesOv(i).length;
+    let clase = 'text-muted', texto;
+    if (!total) {
+        texto = 'No hay OV disponibles para este artículo.';
+    } else if (!valor) {
+        texto = `${total} OV disponible${total === 1 ? '' : 's'} para este artículo.`;
+    } else {
+        const ov = ovDePartida(i);
+        if (ov) { clase = 'text-success'; texto = `OV ${ov.id} · ${etiquetaOv(ov)} ✓`; }
+        else { clase = 'text-danger'; texto = `La OV ${valor} no está disponible para este artículo.`; }
+    }
+    el.className = 'small mt-1 ' + clase;
+    el.textContent = texto;
+}
+
+async function cargarOvDireccionados(pedido) {
     const caja = document.getElementById('prog-ov');
-    progOvEstado = progLineasOv.map(() => null);
-    progOvTimers = [];
+    progOvListo = false;
+    caja.innerHTML = '<div class="text-muted small"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando OV disponibles...</div>';
+
+    const productos = [...new Set(progLineasOv.map(x => x.idArticulo))];
+    let data = null, error = null;
+    try {
+        ({ data, error } = await progCtx.sb.from('ordenes_de_venta').select(COLUMNAS_OV)
+            .in('producto', productos).eq('estatus', 'Disponible').neq('id', 0)   // el id 0 es el marcador "sin OV"
+            .order('fecha', { ascending: false }).limit(1000));
+    } catch (err) { error = err; }
+    if (pedido !== progPedido) return;                    // se cerró el modal o se abrió otro pedido
+
+    if (error) {
+        caja.innerHTML = '<div class="alert alert-danger py-2 mb-0">No se pudieron cargar las OV disponibles: ' + escAccion(error.message) + '</div>';
+        return;
+    }
+    progOvDisponibles = data || [];
 
     caja.innerHTML = '<div class="border rounded p-3 bg-light"><div class="fw-semibold mb-1">Orden de venta de cada producto</div>' +
-        '<div class="small text-muted mb-2">Pedido Direccionado: escribe el número de OV de cada partida. ' +
-        'Se comprueba que exista y que sea del mismo artículo.</div>' +
-        progLineasOv.map((l, i) => `
+        '<div class="small text-muted mb-2">Pedido Direccionado: escribe o elige la OV de cada partida. Solo se ofrecen las OV disponibles; ' +
+        'al programar el pedido pasan a "No disponible".</div>' +
+        progLineasOv.map((l, i) => {
+            const opciones = opcionesOv(i);
+            const previa = opciones.some(o => String(o.id) === String(l.ovActual)) ? l.ovActual : '';
+            return `
             <div class="mb-2">
                 <label for="prog-ov-${i}" class="form-label mb-1">${escAccion(l.articulo)} <span class="text-muted">· cant. ${escAccion(numeroPlano(l.cantidad))}</span></label>
-                <input type="number" id="prog-ov-${i}" class="form-control" value="${escAccion(sinOv(l.ovActual) ? '' : l.ovActual)}"
-                       placeholder="Escribe el número de OV..." autocomplete="off" step="1" min="1" inputmode="numeric">
-                <div class="invalid-feedback">Escribe un número de OV válido para este producto.</div>
+                <input type="text" id="prog-ov-${i}" class="form-control" list="prog-ov-lista-${i}" value="${escAccion(previa)}"
+                       placeholder="${opciones.length ? 'Escribe o elige la OV...' : 'No hay OV disponibles'}"
+                       autocomplete="off" inputmode="numeric" ${opciones.length ? '' : 'disabled'}>
+                <datalist id="prog-ov-lista-${i}">
+                    ${opciones.map(o => `<option value="${escAccion(o.id)}" label="${escAccion(etiquetaOv(o))}"></option>`).join('')}
+                </datalist>
+                <div class="invalid-feedback">Elige una OV disponible de este artículo.</div>
                 <div class="small mt-1" id="prog-ov-info-${i}"></div>
-            </div>`).join('') + '</div>';
+            </div>`;
+        }).join('') + '</div>';
     progOvListo = true;
 
     progLineasOv.forEach((l, i) => {
-        const input = document.getElementById(`prog-ov-${i}`);
-        input.addEventListener('input', () => {
-            clearTimeout(progOvTimers[i]);
-            progOvEstado[i] = null;
-            mostrarInfoOv(i, null);
-            progOvTimers[i] = setTimeout(() => verificarOv(i), 450);   // se espera a que termine de escribir
-        });
-        if (input.value) verificarOv(i);                                // OV que la partida ya tenía
+        document.getElementById(`prog-ov-${i}`).addEventListener('input', () => actualizarInfoOv(i));
+        actualizarInfoOv(i);
     });
-}
-
-function mostrarInfoOv(i, r) {
-    const el = document.getElementById(`prog-ov-info-${i}`);
-    if (!el) return;
-    const clases = { ok: 'text-success', aviso: 'text-warning', error: 'text-danger', espera: 'text-muted' };
-    el.className = 'small mt-1 ' + (r ? clases[r.nivel] || '' : '');
-    el.textContent = r ? r.texto : '';
-}
-
-// Comprueba una OV escrita: que exista y que sea del artículo de la partida. Devuelve el resultado.
-async function verificarOv(i) {
-    const input = document.getElementById(`prog-ov-${i}`);
-    if (!input) return null;
-    const valor = input.value.trim();
-    if (!valor) { progOvEstado[i] = null; mostrarInfoOv(i, null); return null; }
-
-    let r;
-    if (!/^\d+$/.test(valor) || Number(valor) <= 0) {
-        r = { valor, nivel: 'error', texto: 'Escribe un número de OV mayor a cero.' };
-    } else if (progOvEstado[i] && progOvEstado[i].valor === valor) {
-        return progOvEstado[i];                                          // ya comprobada
-    } else {
-        mostrarInfoOv(i, { nivel: 'espera', texto: 'Comprobando OV...' });
-        try {
-            const { data, error } = await progCtx.sb.from('ordenes_de_venta')
-                .select(COLUMNAS_OV).eq('id', Number(valor)).maybeSingle();
-            const actual = document.getElementById(`prog-ov-${i}`);
-            if (!actual || actual.value.trim() !== valor) return null;   // siguió escribiendo: este resultado ya no sirve
-
-            if (error) {
-                r = { valor, nivel: 'aviso', texto: `No se pudo comprobar la OV (${error.message}); se validará al guardar.` };
-            } else if (!data) {
-                r = { valor, nivel: 'error', texto: `La OV ${valor} no existe.` };
-            } else if (data.producto !== progLineasOv[i].idArticulo) {
-                r = { valor, nivel: 'error', texto: `La OV ${valor} es del artículo ${data.producto}, no de ${progLineasOv[i].idArticulo}.` };
-            } else {
-                const detalle = [data.clave_de_venta ? `Clave ${data.clave_de_venta}` : '', data.planta, data.tipo_de_cemento,
-                                 data.cantidad != null ? `Cant. ${data.cantidad}` : '', data.fecha ? fechaCorta(data.fecha) : '']
-                                .filter(Boolean).join(' · ');
-                const noDisponible = data.estatus && normalizarAccion(data.estatus) !== 'disponible';
-                r = { valor, nivel: noDisponible ? 'aviso' : 'ok',
-                      texto: `OV ${valor}${detalle ? ' · ' + detalle : ''}` + (noDisponible ? ` · Aviso: figura como "${data.estatus}".` : ' ✓') };
-            }
-        } catch (err) {
-            r = { valor, nivel: 'aviso', texto: `No se pudo comprobar la OV (${err.message}); se validará al guardar.` };
-        }
-    }
-    progOvEstado[i] = r;
-    mostrarInfoOv(i, r);
-    return r;
 }
 
 function mostrarErrorProgramar(texto) {
@@ -282,12 +279,16 @@ async function guardarProgramacion(e) {
     }
     ['viaje', 'orden', 'placas', 'chofer'].forEach(k => marcar(campos[k], !campos[k].value.trim()));
 
-    // Pedido Direccionado: todas las partidas con una OV que exista y sea de su artículo
+    // Pedido Direccionado: todas las partidas con una OV disponible de su artículo
     if (progLineasOv.length) {
-        const resultados = await Promise.all(progLineasOv.map((l, i) => verificarOv(i)));
-        resultados.forEach((r, i) => { if (!r || r.nivel === 'error') marcar(document.getElementById(`prog-ov-${i}`), true); });
-        if (resultados.some(r => r && r.nivel === 'error')) {
-            mostrarErrorProgramar('Revisa las OV marcadas: deben existir y ser del mismo artículo que la partida.');
+        if (!progOvListo) {
+            mostrarErrorProgramar('Espera a que carguen las OV disponibles, o revisa el aviso en rojo.');
+            valido = false;
+        } else {
+            progLineasOv.forEach((l, i) => marcar(document.getElementById(`prog-ov-${i}`), !ovDePartida(i)));
+            if (progLineasOv.some((l, i) => !ovDePartida(i))) {
+                mostrarErrorProgramar('Cada partida necesita una OV disponible de su mismo artículo.');
+            }
         }
     }
 
