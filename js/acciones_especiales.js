@@ -53,11 +53,6 @@ let progLineasOv = [];   // partidas que necesitan OV (solo pedidos Direccionado
 let progOvListo = false; // ya se cargaron las órdenes de venta disponibles
 
 const esDireccionadoPedido = p => normalizarAccion(p.modalidad) === 'direccionado';
-const esDireccionado = esDireccionadoPedido(pedido);
-entLineas = pedido.partidas.filter(x =>
-    x.idDetalle != null &&
-    (esDireccionado || x.idArticulo === ARTICULO_CONFIRMAR_CANTIDAD)
-);
 const sinOv = v => v === null || v === undefined || Number(v) === 0;   // vacío o 0 = sin OV
 
 function puedeProgramar(pedido, ctx) {
@@ -761,8 +756,14 @@ function abrirEntrega(pedido, ctx) {
         ? `Debe ser igual o posterior a la fecha de programación (${fechaCorta(prog)}) y no futura.`
         : 'No puede ser una fecha futura.';
 
-    // Partidas del artículo cuya cantidad se confirma (código exacto, no parecido)
-    entLineas = pedido.partidas.filter(x => x.idArticulo === ARTICULO_CONFIRMAR_CANTIDAD && x.idDetalle != null);
+    // Direccionado: se confirma la cantidad de TODAS las partidas con detalle.
+    // Cedis (u otra modalidad): solo el artículo CEMCPC4010 (código exacto, no parecido).
+    const esDireccionado = esDireccionadoPedido(pedido);
+    entLineas = pedido.partidas.filter(x =>
+        x.idDetalle != null &&
+        (esDireccionado || x.idArticulo === ARTICULO_CONFIRMAR_CANTIDAD)
+    );
+
     const caja = document.getElementById('ent-confirmar');
     if (!entLineas.length) {
         caja.classList.add('d-none');
@@ -770,8 +771,12 @@ function abrirEntrega(pedido, ctx) {
     } else {
         caja.classList.remove('d-none');
         caja.innerHTML = '<div class="border rounded p-3 bg-light"><div class="fw-semibold mb-1">Confirma la cantidad</div>' +
-            '<div class="small text-muted mb-2">Este pedido incluye ' + escAccion(ARTICULO_CONFIRMAR_CANTIDAD) +
-            '. Escribe la cantidad realmente entregada: se actualizarán la cantidad y el total de la partida, y con ellos el total del pedido.</div>' +
+            '<div class="small text-muted mb-2">' +
+            (esDireccionado
+                ? 'Pedido Direccionado: escribe la cantidad realmente entregada de cada partida. Se actualizarán la cantidad y el total de la partida, y con ellos el total del pedido.'
+                : 'Este pedido incluye ' + escAccion(ARTICULO_CONFIRMAR_CANTIDAD) +
+                  '. Escribe la cantidad realmente entregada: se actualizarán la cantidad y el total de la partida, y con ellos el total del pedido.') +
+            '</div>' +
             entLineas.map((l, i) => `
                 <div class="mb-2">
                     <label for="ent-cant-${i}" class="form-label mb-1">${escAccion(l.articulo)}</label>
