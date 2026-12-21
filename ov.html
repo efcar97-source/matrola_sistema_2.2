@@ -15,11 +15,16 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h1 class="h3 mb-0">OV</h1>
-            <p class="text-muted small mb-0">Órdenes de venta registradas (solo consulta)</p>
+            <p class="text-muted small mb-0">Órdenes de venta registradas</p>
         </div>
-        <button type="button" id="btn-actualizar" class="btn btn-outline-primary">
-            <i class="bi bi-arrow-clockwise"></i> Actualizar
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="btn-nueva" class="btn btn-success d-none">
+                <i class="bi bi-plus-circle"></i> Agregar OV
+            </button>
+            <button type="button" id="btn-actualizar" class="btn btn-outline-primary">
+                <i class="bi bi-arrow-clockwise"></i> Actualizar
+            </button>
+        </div>
     </div>
 
     <div id="contenedor" class="card shadow-sm d-none">
@@ -63,6 +68,7 @@
                         <th class="col-cifra">Cantidad</th>
                         <th>Estatus</th>
                         <th>Fecha</th>
+                        <th id="th-acciones" class="d-none">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="cuerpo"></tbody>
@@ -85,6 +91,80 @@
     </div>
     <div id="estado" class="alert alert-secondary" role="status">Cargando...</div>
 </main>
+
+<!-- Alta y edición de OV -->
+<div class="modal fade" id="modal-ov" tabindex="-1" aria-labelledby="modal-ov-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="form-ov" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="modal-ov-titulo">Agregar OV</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="ov-modo" value="nueva">
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="ov-id" class="form-label">Número de OV *</label>
+                        <input type="number" id="ov-id" class="form-control" min="1" step="1" inputmode="numeric" autocomplete="off">
+                        <div class="invalid-feedback" id="ov-id-error">Escribe el número de OV (mayor a cero).</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="ov-clave" class="form-label">Clave de venta</label>
+                        <input type="number" id="ov-clave" class="form-control" min="1" step="1" inputmode="numeric" autocomplete="off">
+                        <div class="invalid-feedback">Escribe un número entero mayor a cero.</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label for="ov-producto" class="form-label">Producto *</label>
+                    <input type="text" id="ov-producto" class="form-control" list="lista-productos" autocomplete="off"
+                           placeholder="Código del artículo, ej. CEMCPC4010">
+                    <datalist id="lista-productos"></datalist>
+                    <div class="invalid-feedback">Elige un artículo de la lista.</div>
+                    <div class="form-text" id="ov-producto-ayuda"></div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="ov-planta" class="form-label">Planta</label>
+                        <input type="text" id="ov-planta" class="form-control" list="lista-plantas" autocomplete="off">
+                        <datalist id="lista-plantas"></datalist>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="ov-tipo" class="form-label">Tipo de cemento</label>
+                        <input type="text" id="ov-tipo" class="form-control" list="lista-tipos" autocomplete="off">
+                        <datalist id="lista-tipos"></datalist>
+                    </div>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-4">
+                        <label for="ov-cantidad" class="form-label">Cantidad</label>
+                        <input type="number" id="ov-cantidad" class="form-control" min="1" max="32767" step="1" inputmode="numeric">
+                        <div class="invalid-feedback">Un entero entre 1 y 32,767.</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="ov-fecha" class="form-label">Fecha</label>
+                        <input type="date" id="ov-fecha" class="form-control">
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="ov-estatus" class="form-label">Estatus</label>
+                        <select id="ov-estatus" class="form-select">
+                            <option value="Disponible">Disponible</option>
+                            <option value="No disponible">No disponible</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-text">Una OV "Disponible" se puede asignar a pedidos Direccionados. Al programar el pedido pasa sola a "No disponible".</div>
+                <div id="ov-error" class="alert alert-danger py-2 mt-3 mb-0 d-none" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" id="ov-guardar" class="btn btn-primary">
+                    <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+                    <span class="texto-btn">Guardar OV</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
