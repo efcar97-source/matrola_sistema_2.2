@@ -53,6 +53,11 @@ let progLineasOv = [];   // partidas que necesitan OV (solo pedidos Direccionado
 let progOvListo = false; // ya se cargaron las órdenes de venta disponibles
 
 const esDireccionadoPedido = p => normalizarAccion(p.modalidad) === 'direccionado';
+const esDireccionado = esDireccionadoPedido(pedido);
+entLineas = pedido.partidas.filter(x =>
+    x.idDetalle != null &&
+    (esDireccionado || x.idArticulo === ARTICULO_CONFIRMAR_CANTIDAD)
+);
 const sinOv = v => v === null || v === undefined || Number(v) === 0;   // vacío o 0 = sin OV
 
 function puedeProgramar(pedido, ctx) {
