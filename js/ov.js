@@ -16,6 +16,8 @@ let ctx = null;
 let pagina = 0;
 let total = 0;
 let temporizador = null;
+let ordenCampo = 'fecha';
+let ordenDir = 'desc';
 let filasPagina = new Map();      // id -> fila de la página que se está viendo (para editar)
 let articulos = [];               // artículos para elegir el producto
 const modal = new bootstrap.Modal($('modal-ov'));
@@ -76,6 +78,20 @@ async function cargarArticulos() {
     });
 }
 
+/* ---------- Orden ---------- */
+
+function actualizarIconosOrden() {
+    document.querySelectorAll('button[data-orden]').forEach(btn => {
+        const icono = btn.querySelector('i');
+        if (!icono) return;
+        if (btn.dataset.orden === ordenCampo) {
+            icono.className = ordenDir === 'asc' ? 'bi bi-arrow-up' : 'bi bi-arrow-down';
+        } else {
+            icono.className = 'bi bi-arrow-down-up';
+        }
+    });
+}
+
 /* ---------- Consulta ---------- */
 
 // Quita los caracteres que tienen significado dentro de un filtro de la API
@@ -108,7 +124,8 @@ async function consultar() {
 
         const desde = pagina * POR_PAGINA;
         const { data, error, count } = await q
-            .order('fecha', { ascending: false }).order('id', { ascending: false })
+            .order(ordenCampo, { ascending: ordenDir === 'asc' })
+            .order('id', { ascending: false })
             .range(desde, desde + POR_PAGINA - 1);
 
         if (error) { estado('Error al consultar: ' + error.message, 'danger'); return; }
@@ -255,20 +272,22 @@ async function guardarOv(e) {
     const clave = entero('ov-clave', 1, 2147483647);
     const cantidad = entero('ov-cantidad', 1, 32767);
     const producto = $('ov-producto').value.trim();
+    const tipo = $('ov-tipo').value.trim();
 
     let valido = true;
     const marcar = (id, malo) => { if (malo) { $(id).classList.add('is-invalid'); valido = false; } };
     if (nueva) marcar('ov-id', num.vacio || num.malo);
-    marcar('ov-clave', clave.malo);
+    marcar('ov-clave', clave.vacio || clave.malo);
+    marcar('ov-tipo', !tipo);
     marcar('ov-cantidad', cantidad.malo);
     marcar('ov-producto', !producto || (articulos.length > 0 && !articulos.some(a => a.id_articulo === producto)));
     if (!valido) { $('form-ov').querySelector('.is-invalid').focus(); return; }
 
     const datos = {
-        clave_de_venta: clave.vacio ? null : clave.valor,
+        clave_de_venta: clave.valor,
         producto,
         planta: $('ov-planta').value.trim() || null,
-        tipo_de_cemento: $('ov-tipo').value.trim() || null,
+        tipo_de_cemento: tipo,
         cantidad: cantidad.vacio ? null : cantidad.valor,
         fecha: $('ov-fecha').value || null,
         estatus: $('ov-estatus').value
@@ -321,6 +340,7 @@ async function cargar(forzar = false) {
         await Promise.all([cargarOpciones(), cargarArticulos()]);
         pagina = 0;
         await consultar();
+        actualizarIconosOrden();
     } catch (err) {
         console.error(err);
         estado('Error inesperado: ' + err.message, 'danger');
@@ -347,5 +367,20 @@ $('btn-limpiar').addEventListener('click', () => {
 });
 $('btn-anterior').addEventListener('click', () => { if (pagina > 0) { pagina--; consultar(); } });
 $('btn-siguiente').addEventListener('click', () => { pagina++; consultar(); });
+
+// Ordenamiento por columna
+document.querySelectorAll('button[data-orden]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const campo = btn.dataset.orden;
+        if (ordenCampo === campo) {
+            ordenDir = ordenDir === 'asc' ? 'desc' : 'asc';
+        } else {
+            ordenCampo = campo;
+            ordenDir = 'asc';
+        }
+        actualizarIconosOrden();
+        nuevaConsulta();
+    });
+});
 
 document.addEventListener('DOMContentLoaded', () => cargar());
