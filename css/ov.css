@@ -3,3 +3,17 @@
 .tabla-ancha td.col-cifra { text-align: right; font-variant-numeric: tabular-nums; }
 .tabla-ancha td.col-nowrap { white-space: nowrap; }
 .tabla-ancha td.col-descripcion { min-width: 14rem; }
+
+/* Botones de encabezado para ordenar */
+th button[data-orden] {
+    text-decoration: none !important;
+    color: inherit;
+    font-weight: inherit;
+}
+th button[data-orden]:hover {
+    opacity: .75;
+}
+th button[data-orden] i {
+    font-size: .75em;
+    vertical-align: middle;
+}
