@@ -109,10 +109,15 @@
                         <div class="invalid-feedback" id="ov-id-error">Escribe el número de OV (mayor a cero).</div>
                     </div>
                     <div class="col-sm-6">
-                        <label for="ov-clave" class="form-label">Clave de venta *</label>
-                        <input type="number" id="ov-clave" class="form-control" min="1" step="1" inputmode="numeric" autocomplete="off" required>
-                        <div class="invalid-feedback">Escribe un número entero mayor a cero.</div>
-                    </div>
+                                                <label for="ov-clave" class="form-label">Clave de venta *</label>
+                                                                        <select id="ov-clave" class="form-select" required>
+                                                                                                <option value="">Selecciona una clave</option>
+                                                                                                <option value="2039134">2039134-Atx</option>
+                                                                                                <option value="1155712">1155712-Pue</option>
+                                                                                                <option value="1194146">1194146-Cuet</option>
+                                                                                                <option value="2363474">2363474-Ver</option>
+                                                                                                <div class="invalid-feedback">Selecciona una clave de venta.</div>
+                                                                                                                    </div>
                 </div>
                 <div class="mb-3">
                     <label for="ov-producto" class="form-label">Producto *</label>
@@ -125,7 +130,10 @@
                 <div class="row g-3 mb-3">
                     <div class="col-sm-6">
                         <label for="ov-planta" class="form-label">Planta</label>
-                        <input type="text" id="ov-planta" class="form-control" list="lista-plantas" autocomplete="off">
+                        <select id="ov-planta" class="form-select" list="lista-plantas" autocomplete="off">
+                            <option value="">Selecciona una planta</option>
+                            <option value="PT91">Planta 1</option>
+                        </select>
                         <datalist id="lista-plantas"></datalist>
                     </div>
                     <div class="col-sm-6">
@@ -137,8 +145,8 @@
                 </div>
                 <div class="row g-3 mb-3">
                     <div class="col-sm-4">
-                        <label for="ov-cantidad" class="form-label">Cantidad</label>
-                        <input type="number" id="ov-cantidad" class="form-control" min="1" max="32767" step="1" inputmode="numeric">
+                        <label for="ov-cantidad" class="form-label">Cantidad*</label>
+                        <input type="number" id="ov-cantidad" class="form-control" min="1" max="32767" step="1" inputmode="numeric" required>
                         <div class="invalid-feedback">Un entero entre 1 y 32,767.</div>
                     </div>
                     <div class="col-sm-4">
