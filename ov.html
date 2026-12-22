@@ -59,15 +59,15 @@
             <table class="table table-hover">
                 <thead>
                     <tr>
-                        <th>OV</th>
-                        <th>Clave de venta</th>
-                        <th>Producto</th>
+                        <th><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="id">OV <i class="bi bi-arrow-down-up"></i></button></th>
+                        <th><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="clave_de_venta">Clave de venta <i class="bi bi-arrow-down-up"></i></button></th>
+                        <th><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="producto">Producto <i class="bi bi-arrow-down-up"></i></button></th>
                         <th>Descripción</th>
-                        <th>Tipo de cemento</th>
-                        <th>Planta</th>
-                        <th class="col-cifra">Cantidad</th>
-                        <th>Estatus</th>
-                        <th>Fecha</th>
+                        <th><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="tipo_de_cemento">Tipo de cemento <i class="bi bi-arrow-down-up"></i></button></th>
+                        <th><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="planta">Planta <i class="bi bi-arrow-down-up"></i></button></th>
+                        <th class="col-cifra"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="cantidad">Cantidad <i class="bi bi-arrow-down-up"></i></button></th>
+                        <th><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="estatus">Estatus <i class="bi bi-arrow-down-up"></i></button></th>
+                        <th><button type="button" class="btn btn-link p-0 text-reset text-decoration-none" data-orden="fecha">Fecha <i class="bi bi-arrow-down-up"></i></button></th>
                         <th id="th-acciones" class="d-none">Acciones</th>
                     </tr>
                 </thead>
@@ -109,8 +109,8 @@
                         <div class="invalid-feedback" id="ov-id-error">Escribe el número de OV (mayor a cero).</div>
                     </div>
                     <div class="col-sm-6">
-                        <label for="ov-clave" class="form-label">Clave de venta</label>
-                        <input type="number" id="ov-clave" class="form-control" min="1" step="1" inputmode="numeric" autocomplete="off">
+                        <label for="ov-clave" class="form-label">Clave de venta *</label>
+                        <input type="number" id="ov-clave" class="form-control" min="1" step="1" inputmode="numeric" autocomplete="off" required>
                         <div class="invalid-feedback">Escribe un número entero mayor a cero.</div>
                     </div>
                 </div>
@@ -129,9 +129,10 @@
                         <datalist id="lista-plantas"></datalist>
                     </div>
                     <div class="col-sm-6">
-                        <label for="ov-tipo" class="form-label">Tipo de cemento</label>
-                        <input type="text" id="ov-tipo" class="form-control" list="lista-tipos" autocomplete="off">
+                        <label for="ov-tipo" class="form-label">Tipo de cemento *</label>
+                        <input type="text" id="ov-tipo" class="form-control" list="lista-tipos" autocomplete="off" required>
                         <datalist id="lista-tipos"></datalist>
+                        <div class="invalid-feedback">Elige o escribe el tipo de cemento.</div>
                     </div>
                 </div>
                 <div class="row g-3 mb-3">
