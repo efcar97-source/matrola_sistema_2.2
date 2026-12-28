@@ -178,6 +178,7 @@
         let clientesGlobal = [];
         let precioActual = 0;
         let precioValidado = false;
+        let articuloPrecioValidado = '';
         let factorActual = 1;
         let presentacionActual = "";
         let idPresentacionActual = "";
@@ -430,6 +431,7 @@
             idPresentacionActual = "";
             precioActual = 0;
             precioValidado = false;
+            articuloPrecioValidado = '';
 
             const { data: presentaciones } = await sb.from('presentaciones')
                 .select('id_pres, presentacion, factor')
@@ -473,6 +475,7 @@
             if (precioDB && Number.isFinite(valorPrecio) && valorPrecio > 0) {
                 precioActual = valorPrecio;
                 precioValidado = true;
+                articuloPrecioValidado = id_articulo;
                 document.getElementById('input_precio').value = precioActual.toFixed(2);
                 document.getElementById('input_precio').title =
                     precioDB.origen === 'Cliente' ? 'Precio especial del cliente' : 'Precio base';
@@ -505,11 +508,12 @@
         }
 
         function agregarProducto() {
-            if (!precioValidado || !Number.isFinite(precioActual) || precioActual <= 0) {
-                alert("No se puede agregar el artículo: no tiene un precio autorizado vigente.");
+            const inputVal = document.getElementById('input_buscar_articulo').value;
+            const idCapturado = separarArticulo(inputVal).id;
+            if (!precioValidado || !Number.isFinite(precioActual) || precioActual <= 0 || !idCapturado || idCapturado !== articuloPrecioValidado) {
+                alert("No se puede agregar el artículo: selecciona un artículo con precio autorizado vigente.");
                 return;
             }
-            const inputVal = document.getElementById('input_buscar_articulo').value;
             const cantidad = parseFloat(document.getElementById('input_cantidad').value);
             const totalPartida = parseFloat(document.getElementById('input_total_partida').value);
 
