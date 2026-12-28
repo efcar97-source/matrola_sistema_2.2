@@ -177,6 +177,7 @@
         let articulosGlobal = [];
         let clientesGlobal = [];
         let precioActual = 0;
+        let precioValidado = false;
         let factorActual = 1;
         let presentacionActual = "";
         let idPresentacionActual = "";
@@ -428,6 +429,7 @@
             document.getElementById('input_total_partida').value = "";
             idPresentacionActual = "";
             precioActual = 0;
+            precioValidado = false;
 
             const { data: presentaciones } = await sb.from('presentaciones')
                 .select('id_pres, presentacion, factor')
@@ -457,22 +459,37 @@
                 p_articulo: id_articulo,
                 p_cliente: document.getElementById('cliente_numero').value
             });
-            if (errPrecio) alert("No se pudo consultar el precio: " + errPrecio.message);
             const precioDB = filasPrecio && filasPrecio[0];
 
-            if (precioDB && precioDB.precio_unitario != null) {
-                precioActual = parseFloat(precioDB.precio_unitario);
+            if (errPrecio) {
+                precioActual = 0;
+                precioValidado = false;
+                document.getElementById('input_precio').value = "";
+                alert("No se pudo validar el precio. No podrás agregar este artículo. " + errPrecio.message);
+                return;
+            }
+
+            const valorPrecio = Number(precioDB?.precio_unitario);
+            if (precioDB && Number.isFinite(valorPrecio) && valorPrecio > 0) {
+                precioActual = valorPrecio;
+                precioValidado = true;
                 document.getElementById('input_precio').value = precioActual.toFixed(2);
                 document.getElementById('input_precio').title =
                     precioDB.origen === 'Cliente' ? 'Precio especial del cliente' : 'Precio base';
             } else {
                 precioActual = 0;
-                document.getElementById('input_precio').value = "0.00";
-                alert("Atención: Este artículo NO tiene un precio vigente (ni del cliente ni base).");
+                precioValidado = false;
+                document.getElementById('input_precio').value = "";
+                document.getElementById('input_total_partida').value = "";
+                alert("Este artículo no tiene un precio autorizado vigente para el cliente seleccionado. No se puede agregar al pedido.");
             }
         }
 
         function calcularPartida() {
+            if (!precioValidado || !Number.isFinite(precioActual) || precioActual <= 0) {
+                document.getElementById('input_total_partida').value = '';
+                return;
+            }
             const selectPres = document.getElementById('select_presentacion');
             const opcion = selectPres.options[selectPres.selectedIndex];
 
@@ -488,6 +505,10 @@
         }
 
         function agregarProducto() {
+            if (!precioValidado || !Number.isFinite(precioActual) || precioActual <= 0) {
+                alert("No se puede agregar el artículo: no tiene un precio autorizado vigente.");
+                return;
+            }
             const inputVal = document.getElementById('input_buscar_articulo').value;
             const cantidad = parseFloat(document.getElementById('input_cantidad').value);
             const totalPartida = parseFloat(document.getElementById('input_total_partida').value);
@@ -581,6 +602,23 @@
 
             try {
                 msgError.classList.add('d-none');
+
+                // Revalidar todos los precios antes de crear la cabecera del pedido.
+                for (const p of listaProductos) {
+                    const { data: filas, error: errorPrecio } = await sb.rpc('precio_para', {
+                        p_articulo: p.id_articulo,
+                        p_cliente: cliente_numero
+                    });
+                    if (errorPrecio) throw new Error("No se pudo validar el precio de " + p.id_articulo + ": " + errorPrecio.message);
+                    const vigente = filas && filas[0];
+                    const precioVigente = Number(vigente?.precio_unitario);
+                    if (!vigente || !Number.isFinite(precioVigente) || precioVigente <= 0) {
+                        throw new Error("El artículo " + p.id_articulo + " no tiene un precio autorizado vigente. El pedido no se guardó.");
+                    }
+                    if (Math.abs(precioVigente - Number(p.pu)) > 0.000001) {
+                        throw new Error("El precio autorizado de " + p.id_articulo + " cambió. Elimina y vuelve a agregar el artículo para actualizarlo. El pedido no se guardó.");
+                    }
+                }
 
                 const { data: ventaData, error: errorVenta } = await sb.from('ventas').insert([{
                     fecha_y_hora: fecha_y_hora,
