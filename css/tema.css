@@ -52,3 +52,154 @@ body { background: var(--app-fondo); }
 .tabla-ancha thead th:first-child, .tabla-ancha tbody td:first-child { position: sticky; left: 0; }
 .tabla-ancha thead th:first-child { z-index: 7; }
 .tabla-ancha tbody td:first-child { z-index: 2; background: #f1f5f9; font-weight: 600; }
+
+/* =====================================================================
+   SISTEMA VISUAL COMÚN: todas las vistas operativas
+   Mantiene intactas las clases funcionales y los anchos particulares.
+   ===================================================================== */
+:root {
+    --app-superficie: #ffffff;
+    --app-borde: #e2e8f0;
+    --app-texto: #263445;
+    --app-texto-secundario: #64748b;
+    --app-sombra: 0 2px 10px rgba(15, 23, 42, .06);
+}
+
+/* Fondo y tipografía iguales incluso en páginas que conservan bg-light */
+html, body {
+    min-height: 100%;
+}
+body,
+body.bg-light,
+body.bg-body-tertiary {
+    background: var(--app-fondo) !important;
+    color: var(--app-texto);
+    font-family: var(--bs-body-font-family);
+    font-size: .95rem;
+}
+body > .container,
+body > .container-fluid,
+body > main.container,
+body > main.container-fluid {
+    padding-top: 1.5rem !important;
+    padding-bottom: 2rem !important;
+}
+
+/* Encabezados de módulo */
+main h1, main h2, body > .container h1, body > .container h2,
+body > .container-fluid h1, body > .container-fluid h2 {
+    color: #1e293b;
+    font-weight: 650;
+    letter-spacing: -.02em;
+}
+main h1 + p, main h2 + p { color: var(--app-texto-secundario); }
+
+/* Superficies */
+.card, .contenedor {
+    background: var(--app-superficie);
+    border: 1px solid var(--app-borde);
+    border-radius: .75rem;
+    box-shadow: var(--app-sombra);
+}
+.card-header, .card-footer {
+    background: #fff;
+    border-color: var(--app-borde);
+}
+.card-header { padding: .9rem 1rem; }
+.card-body { padding: 1rem; }
+
+/* Controles */
+.form-control, .form-select, .input-group-text {
+    border-color: #d7dee8;
+    border-radius: .5rem;
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--app-azul);
+    box-shadow: 0 0 0 .2rem rgba(47, 134, 246, .13);
+}
+.btn {
+    border-radius: .5rem;
+    font-weight: 500;
+}
+.btn-sm { border-radius: .45rem; }
+
+/* Tablas: mismo encabezado, líneas y espaciado en todos los módulos */
+.table {
+    --bs-table-border-color: #e5eaf1;
+    color: var(--app-texto);
+    margin-bottom: 0;
+}
+.table > thead > tr > th,
+.table thead th,
+.tabla-ancha thead th {
+    background: var(--app-azul-tabla) !important;
+    color: #fff !important;
+    border-color: #16466f !important;
+    font-size: .72rem;
+    font-weight: 650;
+    letter-spacing: .025em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+.table > :not(caption) > * > * { padding: .7rem .8rem; }
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+    --bs-table-bg-type: #f8fafc;
+}
+.table-hover > tbody > tr:hover > * {
+    --bs-table-bg-state: #edf4fc;
+}
+.table-responsive, .tabla-scroll {
+    border-radius: 0 0 .7rem .7rem;
+}
+.tabla-scroll { scrollbar-width: thin; }
+
+/* Alertas y estados */
+.alert { border-radius: .65rem; }
+.text-muted { color: var(--app-texto-secundario) !important; }
+
+/* Ajustes móviles */
+@media (max-width: 576px) {
+    body > .container,
+    body > .container-fluid,
+    body > main.container,
+    body > main.container-fluid {
+        padding-left: .75rem !important;
+        padding-right: .75rem !important;
+        padding-top: 1rem !important;
+    }
+    .card-header, .card-body { padding: .8rem; }
+    .table > :not(caption) > * > * { padding: .55rem .6rem; }
+}
+
+/* Vista de detalle de venta, que conserva su estructura HTML anterior */
+body:has(.contenedor) { padding: 0 !important; }
+body:has(.contenedor) .contenedor {
+    max-width: 1200px;
+    margin: 1.5rem auto;
+    padding: 1.5rem;
+}
+body:has(.contenedor) .contenedor table {
+    margin-top: 1rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    border-radius: .6rem;
+}
+body:has(.contenedor) .contenedor th,
+body:has(.contenedor) .contenedor td {
+    border: 1px solid var(--app-borde);
+    padding: .7rem .8rem;
+}
+body:has(.contenedor) .contenedor th {
+    background: var(--app-azul-tabla);
+    color: #fff;
+}
+@media (max-width: 576px) {
+    body:has(.contenedor) .contenedor {
+        margin: .75rem;
+        padding: 1rem;
+        overflow-x: auto;
+    }
+    body:has(.contenedor) .dato strong { width: auto; min-width: 105px; }
+}
+
